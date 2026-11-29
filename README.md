@@ -18,7 +18,7 @@ The demos use sample data only. Nothing is saved, and every change resets when t
 - **Owner / Principal:** the whole school on one dashboard, including fees, salaries and profit and loss
 - **Admin:** admissions, student records, staff, classes, attendance and results, without salaries or profit
 - **Accountant:** fees, challans, daily collection and expenses
-- **Teacher:** Android app for attendance and results
+- **Teacher:** phone app for attendance and results
 - **Parents:** reminders, receipts, absence alerts and result cards on WhatsApp, with no app to install
 
 ## Features
