@@ -523,7 +523,7 @@ button{cursor:pointer}
       var ph = document.getElementById('lg-phone').value.replace(/\D/g, ''), pin = document.getElementById('lg-pin').value.trim();
       S.lgPhone = document.getElementById('lg-phone').value; S.lgPin = pin;
       var t = teachers().filter(function(u){ return u.phone === ph; })[0], w = WEB_ONLY.filter(function(u){ return u.phone === ph; })[0];
-      S.lgErr = ph.length !== 11 ? 'Enter your 11-digit mobile number.' : w ? 'This app is for teachers. ' + esc(first(w.name)) + ', please sign in on the web dashboard as the ' + w.title + '.' : !t ? 'This number is not registered. Ask the school office to add you.' : !/^\d{4}$/.test(pin) ? 'Enter your 4-digit PIN.' : pin !== t.pin ? 'Wrong PIN. Try again or ask the office to reset it.' : '';
+      S.lgErr = ph.length !== 11 ? 'Enter your 11-digit mobile number.' : w ? 'This app is for teachers. ' + esc(first(w.name)) + ', please sign in on the web dashboard as the ' + w.title + '.' : !t ? 'This number is not registered. Ask the school office to add you.' : !/^\d{6}$/.test(pin) ? 'Enter your 6-digit PIN.' : pin !== t.pin ? 'Wrong PIN. Try again or ask the office to reset it.' : '';
       if (S.lgErr){ render(); return; }
       S.user = t; S.tab = 'home'; S.lgErr = ''; S.attU = null; S.mkKey = null; S.stuU = 'all'; S.q = ''; S.stuPg = 1; S.attDraft = {}; render(); toast('Welcome, ' + esc(first(t.name)) + '.');
       return;
