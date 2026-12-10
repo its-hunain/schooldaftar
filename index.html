@@ -212,6 +212,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 .wa-float:hover{transform:scale(1.06)}
 .wa-float svg{width:30px;height:30px}
 
+.vids-sec{background:var(--night);color:var(--night-ink)}
+.vids-sec h2{color:#fff}
+.vids-sec .eyebrow{color:var(--accent)}
+.vids-sec .lead{color:var(--night-quiet)}
+.vids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.vid{background:var(--night-2);border:1px solid var(--night-line);border-radius:18px;overflow:hidden;scroll-margin-top:90px}
+.vid video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.vid .cap{padding:16px 20px 20px;display:flex;flex-direction:column;gap:6px}
+.vid h3{color:#fff}
+.vid p{color:var(--night-quiet);font-size:15px}
+.vid .len{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.4px}
 @media (max-width: 980px){
   .hero .wrap{grid-template-columns:1fr;gap:48px;padding-top:52px;padding-bottom:64px}
   .phone{margin:0 auto}
@@ -229,7 +240,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 @media (max-width: 640px){
   section{padding:68px 0}
   .checks{grid-template-columns:1fr}
-  .roles,.feats,.steps,.demo-grid{grid-template-columns:1fr}
+  .roles,.feats,.steps,.demo-grid,.vids{grid-template-columns:1fr}
   .feat.big{grid-column:auto;grid-template-columns:1fr}
   .price ul{grid-template-columns:1fr}
   .price,.custom{padding:26px}
@@ -258,6 +269,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
     <a class="logo" href="#top" aria-label="Scolvio home"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="#0b1220" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Scolvio</a>
     <nav class="nav-links" aria-label="Main">
       <a href="#features">Features</a>
+      <a href="#videos">Videos</a>
       <a href="#how">How it works</a>
       <a href="#pricing">Pricing</a>
       <a href="#demo">Live demo</a>
@@ -412,6 +424,50 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
         <div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <h3>Activity log</h3>
         <p>See who changed what and when. Undone payments, waived fines and changed concessions are flagged for the owner.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="vids-sec" id="videos" aria-labelledby="vids-title">
+  <div class="wrap">
+    <div class="head">
+      <span class="mono eyebrow">Videos</span>
+      <h2 id="vids-title">See it work, one minute at a time.</h2>
+      <p class="lead">Short videos of the real software, one feature each. Captions in Roman Urdu.</p>
+    </div>
+    <div class="vids">
+      <article class="vid" id="v-fees">
+        <video controls preload="none" playsinline poster="assets/videos/01-fee-collection.jpg"><source src="assets/videos/01-fee-collection.mp4" type="video/mp4"></video>
+        <div class="cap"><span class="len">1:06</span><h3>Fee collection</h3><p>Take the fee, give the receipt, and the day&rsquo;s accounts add up on their own.</p></div>
+      </article>
+      <article class="vid" id="v-defaulters">
+        <video controls preload="none" playsinline poster="assets/videos/02-defaulters.jpg"><source src="assets/videos/02-defaulters.mp4" type="video/mp4"></video>
+        <div class="cap"><span class="len">0:55</span><h3>Defaulters and reminders</h3><p>See who owes what at a glance, and send each family a WhatsApp reminder.</p></div>
+      </article>
+      <article class="vid" id="v-dashboard">
+        <video controls preload="none" playsinline poster="assets/videos/03-dashboard.jpg"><source src="assets/videos/03-dashboard.mp4" type="video/mp4"></video>
+        <div class="cap"><span class="len">0:44</span><h3>Owner dashboard</h3><p>Your whole school on one screen: today&rsquo;s fees, dues, attendance and a to-do list.</p></div>
+      </article>
+      <article class="vid" id="v-teacher">
+        <video controls preload="none" playsinline poster="assets/videos/04-teacher-app.jpg"><source src="assets/videos/04-teacher-app.mp4" type="video/mp4"></video>
+        <div class="cap"><span class="len">0:40</span><h3>Teacher app</h3><p>Attendance from the teacher&rsquo;s phone in thirty seconds, even without internet.</p></div>
+      </article>
+      <article class="vid" id="v-results">
+        <video controls preload="none" playsinline poster="assets/videos/05-results.jpg"><source src="assets/videos/05-results.mp4" type="video/mp4"></video>
+        <div class="cap"><span class="len">0:48</span><h3>Exams and result cards</h3><p>Marks go in, positions are worked out, and result cards come out.</p></div>
+      </article>
+      <article class="vid" id="v-payroll">
+        <video controls preload="none" playsinline poster="assets/videos/06-payroll.jpg"><source src="assets/videos/06-payroll.mp4" type="video/mp4"></video>
+        <div class="cap"><span class="len">0:40</span><h3>Salaries and payslips</h3><p>Mark salaries paid in a click, with absent days and every payslip ready.</p></div>
+      </article>
+      <article class="vid" id="v-finance">
+        <video controls preload="none" playsinline poster="assets/videos/07-finance.jpg"><source src="assets/videos/07-finance.mp4" type="video/mp4"></video>
+        <div class="cap"><span class="len">0:45</span><h3>Finance: profit and loss</h3><p>Money in, money out and your profit, by month, year or session.</p></div>
+      </article>
+      <article class="vid" id="v-announce">
+        <video controls preload="none" playsinline poster="assets/videos/08-announcements.jpg"><source src="assets/videos/08-announcements.mp4" type="video/mp4"></video>
+        <div class="cap"><span class="len">0:39</span><h3>Announcements</h3><p>Tell every parent, or just some classes, at once on WhatsApp.</p></div>
       </article>
     </div>
   </div>
@@ -578,5 +634,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
   if (n) document.querySelectorAll('[data-school-av]').forEach(function(el){ el.textContent = n.split(' ').filter(Boolean).slice(0, 2).map(function(w){ return w[0].toUpperCase(); }).join(''); });
   if (n || pr) document.querySelectorAll('a[href^="demo/"]').forEach(function(a){ a.href = a.getAttribute('href') + '?' + pass.toString(); });
 } catch(e){} })();</script>
+<script>
+// one video at a time: starting one pauses the others
+document.addEventListener('play', e => { for (const v of document.querySelectorAll('.vid video')) if (v !== e.target) v.pause(); }, true);
+</script>
 </body>
 </html>
