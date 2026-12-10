@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://scolvio.com/sitemap.xml
