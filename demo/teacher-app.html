@@ -314,7 +314,7 @@ button{cursor:pointer}
   };
   function ico(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[k] + '</svg>'; }
   function header(title, sub){
-    return '<div class="top"><div class="top-row"><div class="logo"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#04140b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></i>Scolvio</div>' +
+    return '<div class="top"><div class="top-row"><div class="logo"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#04140b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13"/></svg></i>Scolvio</div>' +
       (S.user ? '<button class="net" data-a="net" aria-label="Network: ' + (S.online ? 'online' : 'offline') + '. Tap to switch for the demo.">' + (S.online ? 'Online' : 'Offline') + (S.queue.length ? ' · ' + S.queue.length + ' to sync' : '') + '<span class="' + (S.online ? 'on' : 'off') + '">' + (S.online ? 'ON' : 'OFF') + '</span></button>' : '') +
       '</div><h1>' + title + '</h1><p>' + sub + '</p></div>';
   }

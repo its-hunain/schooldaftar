@@ -1505,7 +1505,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
   var ADMIN = WEB_USERS[0];
   function renderLogin(){
     var chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>';
-    document.getElementById('login-root').innerHTML = '<div class="login"><section class="login-art"><div class="brand" style="padding:0"><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#04140b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></i><span>Scolvio</span></div>' +
+    document.getElementById('login-root').innerHTML = '<div class="login"><section class="login-art"><div class="brand" style="padding:0"><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#04140b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13"/></svg></i><span>Scolvio</span></div>' +
       '<div style="display:flex;flex-direction:column;gap:16px"><h2>Your whole school, on one dashboard.</h2><p>Students, staff, fees, attendance, results, expenses and profit and loss. Teachers use the phone app, the office uses this dashboard, and everything comes here.</p></div>' +
       '<ul>' + ['Full control of every record','Payroll with increments and slips','Monthly and yearly profit and loss','Export any report to PDF or Excel'].map(function(t){ return '<li>' + chk + t + '</li>'; }).join('') + '</ul></section>' +
       '<section class="login-form"><form class="login-card" id="login-form" novalidate><div><h1>Sign in</h1><p class="sub">Owner, admin and accounts office, ' + SCHOOL + '</p></div>' +
@@ -1523,7 +1523,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
     if (!authed){ renderLogin(); return; }
     document.getElementById('login-root').innerHTML = '';
     charts.forEach(function(c){ c.destroy(); }); charts = [];
-    document.getElementById('side').innerHTML = '<div class="brand"><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#04140b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></i><span>Scolvio</span></div>' +
+    document.getElementById('side').innerHTML = '<div class="brand"><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#04140b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13"/></svg></i><span>Scolvio</span></div>' +
       navFor().map(function(n){ return '<button class="navlink" data-a="go" data-v="' + n[0] + '"' + (S.view === n[0] ? ' aria-current="page"' : '') + '>' + ico(n[2]) + (isAdm() && n[0] === 'staff' ? 'Staff' : n[1]) + '</button>'; }).join('') +
       '<div class="foot">' + (S.user && S.user.role === 'accountant' ? 'Accounts office \u00b7 demo with sample data. Salaries and profit are visible to the owner only.' : isAdm() ? 'Admin office \u00b7 demo with sample data. Fees, salaries and profit are visible to the owner only.' : 'Owner / Principal dashboard \u00b7 demo with sample data. Teachers use the mobile app.') + '</div>';
     var t = TITLES[S.view]; if (S.view === 'dashboard') t = ['Dashboard', SCHOOL + ' · demo data as of Friday, 20 November 2026'];
