@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SchoolDaftar Admin</title>
+<title>Scolvio Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
@@ -762,14 +762,14 @@ tfoot td{font-weight:700;background:var(--surface-2)}
     BK.hist.push({ date: dt, time: '23:00', type: 'Automatic', size: 2.31 + (d - 9) * .012, ok: !(d === 12), note: d === 12 ? 'No internet at 11 pm. Done the next morning at 7:40 am.' : '' }); } })();
   var BK_WHEN = [['nightly','Every night at 11 pm'],['weekly','Every Sunday night'],['manual','Only when I press Backup now']];
   var BK_FILES = 'Students, Fees and receipts, Attendance, Exams and results, Staff and payroll, Expenses, Activity log';
-  function bkFolder(){ return 'My Drive › SchoolDaftar backups › ' + SCHOOL; }
+  function bkFolder(){ return 'My Drive › Scolvio backups › ' + SCHOOL; }
   function backupHtml(){
     if (!BK.account) return '<div class="panel"><div class="row"><h2>Google Drive backup</h2>' + pill('Not connected', 'p-warn') + '</div>' +
-      '<p class="sub">Keep a copy of all school data in the school’s own Google Drive, as Excel files. SchoolDaftar can only see the files it saves there, not the rest of your Drive.</p>' +
+      '<p class="sub">Keep a copy of all school data in the school’s own Google Drive, as Excel files. Scolvio can only see the files it saves there, not the rest of your Drive.</p>' +
       '<div class="row" style="justify-content:flex-end"><button class="btn btn-primary" data-a="bkconnect">Connect Google Drive</button></div></div>';
     var last = BK.hist[0], okN = BK.hist.filter(function(h){ return h.ok; }).length;
     return '<div class="panel"><div class="row"><h2>Google Drive backup</h2>' + pill('Connected', 'p-ok') + '</div>' +
-      '<p class="sub">A copy of all school data is saved as Excel files in the school’s own Google Drive. SchoolDaftar can only see the files it saves there, not the rest of your Drive.</p>' +
+      '<p class="sub">A copy of all school data is saved as Excel files in the school’s own Google Drive. Scolvio can only see the files it saves there, not the rest of your Drive.</p>' +
       '<div class="kpis">' + kpi('Google account', '<span style="font-size:15px">' + esc(BK.account) + '</span>', 'Owner’s Drive') + kpi('Last backup', '<span style="font-size:15px">' + (last ? dayLabel(last.date) + ', ' + last.time : 'None yet') + '</span>', last ? (last.ok ? 'Done · ' + last.size.toFixed(1) + ' MB' : 'Failed') : '', last && last.ok ? 'ok' : 'warn') +
         kpi('Schedule', '<span style="font-size:15px">' + BK_WHEN.filter(function(x){ return x[0] === BK.when; })[0][1].replace('Only when I press Backup now', 'Manual only') + '</span>', 'Changes below') + kpi('Backups kept', okN, 'Older ones stay in Drive') + '</div>' +
       '<div class="fields">' + sel('f-bkwhen', 'bkwhen', BK_WHEN, BK.when, 'Back up automatically') + '<div class="field">Saved to<span style="font-weight:400;color:var(--ink)">' + esc(bkFolder()) + '</span></div></div>' +
@@ -1505,7 +1505,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
   var ADMIN = WEB_USERS[0];
   function renderLogin(){
     var chk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>';
-    document.getElementById('login-root').innerHTML = '<div class="login"><section class="login-art"><div class="brand" style="padding:0"><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#04140b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></i><span>SchoolDaftar</span></div>' +
+    document.getElementById('login-root').innerHTML = '<div class="login"><section class="login-art"><div class="brand" style="padding:0"><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#04140b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></i><span>Scolvio</span></div>' +
       '<div style="display:flex;flex-direction:column;gap:16px"><h2>Your whole school, on one dashboard.</h2><p>Students, staff, fees, attendance, results, expenses and profit and loss. Teachers use the phone app, the office uses this dashboard, and everything comes here.</p></div>' +
       '<ul>' + ['Full control of every record','Payroll with increments and slips','Monthly and yearly profit and loss','Export any report to PDF or Excel'].map(function(t){ return '<li>' + chk + t + '</li>'; }).join('') + '</ul></section>' +
       '<section class="login-form"><form class="login-card" id="login-form" novalidate><div><h1>Sign in</h1><p class="sub">Owner, admin and accounts office, ' + SCHOOL + '</p></div>' +
@@ -1523,7 +1523,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
     if (!authed){ renderLogin(); return; }
     document.getElementById('login-root').innerHTML = '';
     charts.forEach(function(c){ c.destroy(); }); charts = [];
-    document.getElementById('side').innerHTML = '<div class="brand"><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#04140b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></i><span>SchoolDaftar</span></div>' +
+    document.getElementById('side').innerHTML = '<div class="brand"><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#04140b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg></i><span>Scolvio</span></div>' +
       navFor().map(function(n){ return '<button class="navlink" data-a="go" data-v="' + n[0] + '"' + (S.view === n[0] ? ' aria-current="page"' : '') + '>' + ico(n[2]) + (isAdm() && n[0] === 'staff' ? 'Staff' : n[1]) + '</button>'; }).join('') +
       '<div class="foot">' + (S.user && S.user.role === 'accountant' ? 'Accounts office \u00b7 demo with sample data. Salaries and profit are visible to the owner only.' : isAdm() ? 'Admin office \u00b7 demo with sample data. Fees, salaries and profit are visible to the owner only.' : 'Owner / Principal dashboard \u00b7 demo with sample data. Teachers use the mobile app.') + '</div>';
     var t = TITLES[S.view]; if (S.view === 'dashboard') t = ['Dashboard', SCHOOL + ' · demo data as of Friday, 20 November 2026'];
@@ -1556,7 +1556,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
       BK.hist.unshift({ date: DAYS[DAYS.length-1], time: bt, type: 'Manual', size: bsz, ok: true, note: '' }); S.page.bk = 0;
       log('settings', 'Backed up all school data to Google Drive (' + bsz.toFixed(1) + ' MB)'); render(); toast('Backup saved to Google Drive: ' + bkFolder() + '.'); }
     else if (a === 'bkconnect'){ BK.account = 'office@xyzschool.pk'; log('settings', 'Connected Google Drive for backups (' + BK.account + ')'); render();
-      toast('Demo: in the real app Google asks the owner to sign in and allow SchoolDaftar to save its own files in Drive.'); }
+      toast('Demo: in the real app Google asks the owner to sign in and allow Scolvio to save its own files in Drive.'); }
     else if (a === 'bkdisconnect') openModal('Disconnect Google Drive', confirmBox('Stop backing up to <b>' + esc(BK.account) + '</b>? Backups already saved stay in that Drive. You can connect again at any time.', 'bkdisconnect2', '1', 'Disconnect'));
     else if (a === 'bkdisconnect2'){ log('settings', 'Disconnected Google Drive backups (' + BK.account + ')', true); BK.account = ''; closeModal(); render(); toast('Google Drive disconnected. No more automatic backups.'); }
     else if (a === 'bkrestore') openModal('Restore a backup', '<p>Restore the backup of <b>' + esc(val) + '</b>?</p><div class="banner p-warn" role="alert">Everything entered after that time (fees, attendance, marks, changes) is replaced by the backup. A fresh backup of today is saved first, so nothing is lost for good.</div><p class="sub">Only the owner can restore. It is saved in the activity log.</p>' +
@@ -1925,7 +1925,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
         STAFF.push(nu); log('staff', 'Added ' + nu.name + ' (' + roleLabel(nu) + ')' + (byAdm ? ', salary to be set by the owner' : ' at ' + fmt(sal) + ' a month')); render();
         if (role === 'support'){ closeModal(); toast(nu.name + ' added' + (byAdm ? '. The owner sets the salary.' : ' at ' + fmt(sal) + ' a month.')); }
         else openModal('Login created', '<div class="slip"><div class="row"><span>Name</span><b>' + esc(nu.name) + '</b></div><div class="row"><span>Mobile</span><b class="num">' + fmtPhone(nu.phone) + '</b></div><div class="row"><span>PIN</span><b class="num" style="font-size:18px;letter-spacing:3px">' + nu.pin + '</b></div>' + (byAdm ? '<div class="row"><span>Salary</span><b>Set by the owner</b></div>' : '<div class="row"><span>Salary</span><b class="num">' + fmt(sal) + '/mo from ' + ymLabel(nu.joined) + '</b></div>') + '</div>' +
-          (nu.role === 'accountant' || nu.role === 'admin' ? chat(['Assalam o Alaikum ' + esc(nu.name.split(' ')[0]) + '! ' + SCHOOL + ' ke SchoolDaftar web dashboard par aap ka ' + (nu.role === 'admin' ? 'admin' : 'accounts') + ' login ban gaya hai. Pehli dafa sign in ke liye link aur password is message ke saath hai.'], 'Sent on WhatsApp. ' + (nu.role === 'admin' ? 'Admins' : 'Accountants') + ' sign in on the web dashboard, not the mobile app.') : chat(['Assalam o Alaikum ' + esc(nu.name.split(' ')[0]) + '! ' + SCHOOL + ' ki SchoolDaftar teacher app mein aap ka account ban gaya hai.<br>Mobile: <b>' + fmtPhone(nu.phone) + '</b><br>PIN: <b>' + nu.pin + '</b>'], 'Sent on WhatsApp. They sign in to the teacher app with this number and PIN.')) + '<div class="row" style="justify-content:flex-end"><button class="btn btn-primary" data-a="mclose">Done</button></div>');
+          (nu.role === 'accountant' || nu.role === 'admin' ? chat(['Assalam o Alaikum ' + esc(nu.name.split(' ')[0]) + '! ' + SCHOOL + ' ke Scolvio web dashboard par aap ka ' + (nu.role === 'admin' ? 'admin' : 'accounts') + ' login ban gaya hai. Pehli dafa sign in ke liye link aur password is message ke saath hai.'], 'Sent on WhatsApp. ' + (nu.role === 'admin' ? 'Admins' : 'Accountants') + ' sign in on the web dashboard, not the mobile app.') : chat(['Assalam o Alaikum ' + esc(nu.name.split(' ')[0]) + '! ' + SCHOOL + ' ki Scolvio teacher app mein aap ka account ban gaya hai.<br>Mobile: <b>' + fmtPhone(nu.phone) + '</b><br>PIN: <b>' + nu.pin + '</b>'], 'Sent on WhatsApp. They sign in to the teacher app with this number and PIN.')) + '<div class="row" style="justify-content:flex-end"><button class="btn btn-primary" data-a="mclose">Done</button></div>');
       }
     }
     else if (id === 'inc-form'){
