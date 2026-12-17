@@ -209,7 +209,17 @@ details p{color:var(--body);padding:0 0 20px}
 .qr span{font-size:14px;color:var(--night-quiet)}
 footer{background:var(--night);border-top:1px solid var(--night-line);color:var(--night-quiet);font-size:14px}
 footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}footer a:hover{color:#fff}
-footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px))}
+footer .wrap{padding-top:40px;padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px))}
+.ft-top{display:flex;justify-content:space-between;gap:32px;flex-wrap:wrap;padding-bottom:28px;border-bottom:1px solid var(--night-line)}
+.ft-brand .logo{color:#fff;text-decoration:none}.ft-brand p{margin:10px 0 0;max-width:340px;line-height:1.55}
+.ft-contact{display:flex;flex-direction:column;gap:8px}.ft-contact b,.ft-social b{color:var(--night-ink);font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.ft-contact a{text-decoration:none}.ft-contact a:hover{text-decoration:underline}
+.ft-social{display:flex;flex-direction:column;gap:12px}
+.ft-icons{display:flex;gap:10px;flex-wrap:wrap}
+.ft-icons a{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--night-2);border:1px solid var(--night-line);color:var(--night-ink);text-decoration:none;transition:background .15s,color .15s,border-color .15s}
+.ft-icons a:hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ft-icons svg{width:18px;height:18px}
+.ft-bottom{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;font-size:13px}
 
 /* floating WhatsApp */
 .wa-float{position:fixed;right:max(18px, env(safe-area-inset-right, 0px));bottom:calc(18px + env(safe-area-inset-bottom, 0px));z-index:30;width:58px;height:58px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 25px -8px rgba(0,0,0,.45);transition:transform .15s ease}
@@ -306,6 +316,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-fb" viewBox="0 0 24 24"><path fill="currentColor" d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.87.25-1.46 1.5-1.46h1.6V4.46A21 21 0 0 0 14.27 4.3c-2.3 0-3.87 1.4-3.87 3.97v2.23H7.8v3h2.6V21z"/></symbol>
+  <symbol id="i-yt" viewBox="0 0 24 24"><path fill="currentColor" d="M21.6 7.2a2.5 2.5 0 0 0-1.77-1.77C18.27 5 12 5 12 5s-6.27 0-7.83.43A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.77 1.77C5.73 19 12 19 12 19s6.27 0 7.83-.43a2.5 2.5 0 0 0 1.77-1.77A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3z"/></symbol>
+  <symbol id="i-li" viewBox="0 0 24 24"><path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.83v1.54h.05c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.13V21h-4v-5.03c0-1.2-.02-2.74-1.67-2.74-1.67 0-1.93 1.3-1.93 2.65V21h-4z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path fill="currentColor" d="M17.75 3h3.07l-6.72 7.68L22 21h-6.19l-4.85-6.34L5.4 21H2.33l7.19-8.22L2 3h6.35l4.38 5.79zm-1.08 16.2h1.7L7.4 4.73H5.58z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm-1 1 9 7 9-7"/></symbol>
   <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.2c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.03c-.24.68-1.42 1.3-1.95 1.35-.5.05-.97.24-3.27-.68-2.77-1.09-4.52-3.93-4.66-4.11-.13-.18-1.11-1.48-1.11-2.82 0-1.34.7-2 .95-2.27.25-.27.54-.34.72-.34h.52c.17 0 .39-.06.61.47.24.56.79 1.92.86 2.06.07.14.11.3.02.48-.09.18-.14.3-.27.46-.14.16-.29.36-.41.48-.14.14-.28.29-.12.56.16.27.71 1.17 1.52 1.9 1.05.93 1.93 1.22 2.2 1.36.27.14.43.11.59-.07.16-.18.68-.79.86-1.07.18-.27.36-.23.61-.14.25.09 1.59.75 1.86.89.27.14.45.2.52.32.07.11.07.66-.17 1.33z"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3 7l9 6 9-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -674,8 +689,32 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 
 <footer>
   <div class="wrap">
-    <span>© <span id="yr">2026</span> Scolvio · Karachi, Pakistan · <a href="mailto:info@scolvio.com">info@scolvio.com</a> · <a href="https://www.facebook.com/scolvio" target="_blank" rel="noopener">Facebook</a> · <a href="https://www.youtube.com/@Scolvio" target="_blank" rel="noopener">YouTube</a> · <a href="https://www.linkedin.com/company/scolvio" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://x.com/Scolvio" target="_blank" rel="noopener">X</a></span>
-    <span>School management software for Pakistani schools</span>
+    <div class="ft-top">
+      <div class="ft-brand">
+        <a class="logo" href="#top" aria-label="Scolvio home"><i><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#0b1220" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13"/></g></svg></i>Scolvio</a>
+        <p>School management software for Pakistani schools. Fees, attendance, results, salaries and profit, with WhatsApp updates for parents.</p>
+      </div>
+      <div class="ft-contact">
+        <b>Contact</b>
+        <a href="https://wa.me/923247776620" target="_blank" rel="noopener">WhatsApp 0324-7776620</a>
+        <a href="mailto:info@scolvio.com">info@scolvio.com</a>
+        <span>Karachi, Pakistan</span>
+      </div>
+      <div class="ft-social">
+        <b>Follow us</b>
+        <div class="ft-icons">
+          <a href="https://www.facebook.com/scolvio" target="_blank" rel="noopener" aria-label="Scolvio on Facebook" title="Facebook"><svg aria-hidden="true"><use href="#i-fb"/></svg></a>
+          <a href="https://www.youtube.com/@Scolvio" target="_blank" rel="noopener" aria-label="Scolvio on YouTube" title="YouTube"><svg aria-hidden="true"><use href="#i-yt"/></svg></a>
+          <a href="https://www.linkedin.com/company/scolvio" target="_blank" rel="noopener" aria-label="Scolvio on LinkedIn" title="LinkedIn"><svg aria-hidden="true"><use href="#i-li"/></svg></a>
+          <a href="https://x.com/Scolvio" target="_blank" rel="noopener" aria-label="Scolvio on X" title="X"><svg aria-hidden="true"><use href="#i-x"/></svg></a>
+          <a href="https://wa.me/923247776620" target="_blank" rel="noopener" aria-label="Scolvio on WhatsApp" title="WhatsApp"><svg aria-hidden="true"><use href="#i-wa"/></svg></a>
+        </div>
+      </div>
+    </div>
+    <div class="ft-bottom">
+      <span>© <span id="yr">2026</span> Scolvio · Karachi, Pakistan</span>
+      <span>Free demo at your school · 1-month free trial</span>
+    </div>
   </div>
 </footer>
 
