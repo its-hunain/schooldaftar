@@ -221,6 +221,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 .vids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
 .vid{background:var(--night-2);border:1px solid var(--night-line);border-radius:18px;overflow:hidden;scroll-margin-top:90px}
 .vid video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.vid.wide{grid-column:1/-1}
 .vid .cap{padding:16px 20px 20px;display:flex;flex-direction:column;gap:6px}
 .vid h3{color:#fff}
 .vid p{color:var(--night-quiet);font-size:15px}
@@ -436,9 +437,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
     <div class="head">
       <span class="mono eyebrow">Videos</span>
       <h2 id="vids-title">See it work, one minute at a time.</h2>
-      <p class="lead">Short videos of the real software, one feature each. Captions in Roman Urdu.</p>
+      <p class="lead">Short videos of the real software: a one-minute tour, then one feature each. Captions in Roman Urdu.</p>
     </div>
     <div class="vids">
+      <article class="vid wide" id="v-overview">
+        <video controls preload="none" playsinline poster="assets/videos/00-overview.jpg"><source src="assets/videos/00-overview.mp4" type="video/mp4"></video>
+        <div class="cap"><span class="len">1:08</span><h3>The whole school in one minute</h3><p>Fees and receipts, outstanding dues with WhatsApp reminders, result cards and profit and loss: a quick tour of Scolvio.</p></div>
+      </article>
       <article class="vid" id="v-fees">
         <video controls preload="none" playsinline poster="assets/videos/01-fee-collection.jpg"><source src="assets/videos/01-fee-collection.mp4" type="video/mp4"></video>
         <div class="cap"><span class="len">1:12</span><h3>Fee collection</h3><p>Take the fee, give the receipt, and the day&rsquo;s accounts add up on their own.</p></div>
