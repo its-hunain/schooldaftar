@@ -1628,26 +1628,52 @@ button,select,input{font:inherit;color:inherit}
       err(e) + '<div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-a="mclose">Cancel</button><button class="btn btn-primary" type="submit">' + (mode === 'add' ? 'Add subject' : 'Rename') + '</button></div></form>';
   }
 
+  // Exams & results as in the app: subjects of the section with their teacher, then the result sheet (pass 40% in every subject)
+  var PASS = 40;
+  function gradeOf(p){ return p >= 90 ? 'A+' : p >= 80 ? 'A' : p >= 70 ? 'B' : p >= 60 ? 'C' : p >= 50 ? 'D' : p >= PASS ? 'E' : 'F'; }
+  function resRows(u, e){
+    var o = OUT(e), subs = subjectsOf(gOf(u)), rows = stuIn(u).map(function(s){ var en = entered(s, e), got = tot(s, e), out = en.length * o, pct = out ? Math.round(got / out * 1000) / 10 : null;
+      return { s:s, got:got, out:out, pct:pct, grade: pct === null ? '' : gradeOf(pct), failed: en.filter(function(x){ return mk(s, e, x) / o * 100 < PASS; }), pos:null }; });
+    var ranked = rows.filter(function(r){ return r.pct !== null; }).sort(function(a,b){ return b.pct - a.pct; });
+    ranked.forEach(function(r, x){ r.pos = x && ranked[x-1].pct === r.pct ? ranked[x-1].pos : x + 1; });
+    return rows.sort(function(a,b){ return (a.pos || 999) - (b.pos || 999) || a.s.name.localeCompare(b.s.name); });
+  }
   VIEWS.results = function(){
-    var e = S.resExam, o = OUT(e), all = stuIn(S.resClass), list = all.filter(function(s){ return match('res', s.name); });
-    var withM = all.filter(function(s){ return pctOf(s,e) !== null; });
-    var ranked = withM.slice().sort(function(a,b){ return pctOf(b,e) - pctOf(a,e); });
-    var avg = withM.length ? withM.reduce(function(a,s){ return a + pctOf(s,e); },0)/withM.length : null;
-    var pass = withM.filter(function(s){ return pctOf(s,e) >= .5; }).length;
-    return '<div class="toolbar">' + sel('f-resexam','resexam', EXAMS.map(function(x){ return [x[0], x[0] + ' (out of ' + x[1] + ')']; }), e, 'Exam') + sel('f-rescls','rescls', unitOpts(), S.resClass, 'Class') + search('res', 'Student name') +
-        '<span class="spacer"></span>' + exportBtns(e + ' results') + '<button class="btn btn-primary" data-a="sendres"' + (withM.length ? '' : ' disabled') + '>Send result cards</button></div>' +
-      '<div class="kpis">' + kpi('Class average', avg === null ? '—' : Math.round(avg*100) + '%', avg === null ? 'No marks yet' : 'Grade ' + grade(avg)) + kpi('Passed', withM.length ? pass + ' / ' + withM.length : '—', '50% or more') +
-        kpi('Top student', ranked.length ? esc(ranked[0].name) : '—', ranked.length ? Math.round(pctOf(ranked[0],e)*100) + '%' : '') + kpi('Marks entered', subjectsOf(gOf(S.resClass)).map(function(x){ return all.filter(function(s){ return mk(s,e,x) !== null; }).length; }).reduce(function(a,b){ return a + b; },0) + ' / ' + all.length * subjectsOf(gOf(S.resClass)).length, 'Subject entries') + '</div>' +
-      '<p class="sub">Teachers enter marks from the app. You can correct any mark here. Blank means not entered yet.</p>' +
+    var e = S.resExam, o = OUT(e), u = S.resClass, un = uName(u), subs = subjectsOf(gOf(u)), stu = stuIn(u);
+    var done = subs.filter(function(x){ return stu.some(function(s){ return mk(s, e, x) !== null; }); });
+    var rows = resRows(u, e), withPct = rows.filter(function(r){ return r.pct !== null; });
+    var avg = withPct.length ? Math.round(withPct.reduce(function(a,r){ return a + r.pct; }, 0) / withPct.length) : null;
+    var passed = withPct.filter(function(r){ return r.pct >= PASS && !r.failed.length; }).length, first = rows.filter(function(r){ return r.pos === 1; })[0];
+    var shown = rows.filter(function(r){ return match('res', r.s.name + ' ' + r.s.father); });
+    return '<div class="toolbar">' + sel('f-resexam','resexam', EXAMS.map(function(x){ return [x[0], x[0] + ' \u00b7 2026-27 (out of ' + x[1] + ')']; }), e, 'Exam') + sel('f-rescls','rescls', unitOpts(), u, 'Section') + search('res', 'Student name') +
+        '<span class="spacer"></span><button class="btn" data-a="sendres"' + (withPct.length ? '' : ' disabled') + '>Send result cards</button><button class="btn btn-primary" data-a="resprint" data-v="' + withPct.length + '"' + (withPct.length ? '' : ' disabled') + '>Print result cards (' + withPct.length + ')</button></div>' +
+      '<div class="kpis">' + kpi('Subjects entered', done.length + ' / ' + subs.length, done.length < subs.length ? 'Waiting: ' + subs.filter(function(x){ return done.indexOf(x) < 0; }).join(', ') : 'All subjects in', done.length === subs.length ? 'ok' : 'warn') +
+        kpi('Class average', avg === null ? '\u2014' : avg + '%', un) + kpi('Passed', withPct.length ? passed + ' / ' + withPct.length : '\u2014', 'Pass mark ' + PASS + '% in every subject') +
+        kpi('First position', first ? esc(first.s.name) : '\u2014', first ? first.pct + '%' : '') + '</div>' +
+      '<div class="panel"><div class="row"><h2>Subjects \u00b7 ' + esc(e) + ' \u00b7 ' + esc(un) + '</h2></div><div class="tablewrap"><table><thead><tr><th>Subject</th><th>Teacher</th><th>Status</th><th class="r">Average</th><th></th></tr></thead><tbody>' +
+        subs.map(function(x){ var t = SUBT[u] && SUBT[u][x] ? staffById(SUBT[u][x]) : null, vals = stu.map(function(s){ return mk(s, e, x); }).filter(function(v){ return v !== null; });
+          return '<tr><td><b>' + esc(x) + '</b></td><td>' + (t ? esc(t.name) : '<span class="sub">None set</span>') + '</td><td>' + (vals.length ? pill('Entered \u00b7 ' + esc(t ? t.name : OWNER), 'p-ok') : pill('Not entered', 'p-warn')) + '</td>' +
+            '<td class="r num">' + (vals.length ? Math.round(vals.reduce(function(a,v){ return a + v; }, 0) / vals.length * 10) / 10 + ' / ' + o : '\u2014') + '</td><td class="act"><button class="btn btn-sm" data-a="mkopen" data-v="' + esc(x) + '">' + (vals.length ? 'Open' : 'Enter marks') + '</button></td></tr>'; }).join('') +
+      '</tbody></table></div></div>' +
+      '<div class="panel"><div class="row"><div><h2>Result sheet</h2><div class="sub">Position by percentage; equal percentages share a position</div></div><span class="row" style="gap:8px">' + exportBtns(e + ' ' + un) + '</span></div>' +
       table('res', [
-        {k:'pos',label:'Pos.',v:function(s){ var i = ranked.indexOf(s); return i < 0 ? 999 : i + 1; },h:function(s){ var i = ranked.indexOf(s); return i < 0 ? '—' : (i + 1); }},
-        {k:'name',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<b>' + esc(s.name) + '</b>'; }}
-      ].concat(subjectsOf(gOf(S.resClass)).map(function(x){ return {k:x,label:x + ' /' + o,r:1,v:function(s){ var v = mk(s,e,x); return v === null ? -1 : v; },h:function(s){ var v = mk(s,e,x); return '<input class="mk num" type="number" min="0" max="' + o + '" value="' + (v === null ? '' : v) + '" placeholder="—" data-a="mark" data-v="' + s.id + '" data-s="' + x + '" aria-label="' + esc(s.name) + ' ' + x + '">'; }}; })).concat([
-        {k:'tot',label:'Total',r:1,v:function(s){ return tot(s,e); },h:function(s){ return entered(s,e).length ? tot(s,e) + ' / ' + entered(s,e).length * o : '—'; }},
-        {k:'pct',label:'%',r:1,v:function(s){ var p = pctOf(s,e); return p === null ? -1 : p; },h:function(s){ var p = pctOf(s,e); return p === null ? '—' : Math.round(p*100) + '%'; }},
-        {k:'gr',label:'Grade',v:function(s){ var p = pctOf(s,e); return p === null ? 'Z' : grade(p); },h:function(s){ var p = pctOf(s,e); return p === null ? '—' : pill(grade(p), p >= .5 ? 'p-ok' : 'p-bad'); }}
-      ]), list, {});
+        {k:'pos',label:'Pos.',v:function(r){ return r.pos || 999; },h:function(r){ return '<b class="num">' + (r.pos || '\u2014') + '</b>'; }},
+        {k:'name',label:'Student',v:function(r){ return r.s.name; },h:function(r){ return '<button class="linkish" data-a="profile" data-v="' + r.s.id + '">' + esc(r.s.name) + '</button><div class="sub">roll no ' + rollNo(r.s) + '</div>'; }}
+      ].concat(done.map(function(x){ return {k:'s-' + x,label:x,r:1,v:function(r){ return mk(r.s, e, x); },h:function(r){ var v = mk(r.s, e, x); return '<span' + (r.failed.indexOf(x) >= 0 ? ' style="color:var(--bad)"' : '') + '>' + (v === null ? '\u2014' : v) + '</span>'; }}; })).concat([
+        {k:'tot',label:'Total',r:1,v:function(r){ return r.got; },h:function(r){ return r.out ? r.got + ' / ' + r.out : '\u2014'; }},
+        {k:'pct',label:'%',r:1,v:function(r){ return r.pct; },h:function(r){ return r.pct === null ? '' : String(r.pct); }},
+        {k:'gr',label:'Grade',v:function(r){ return r.grade; },h:function(r){ return r.pct === null ? '\u2014' : pill(r.grade, r.grade === 'F' ? 'p-bad' : r.grade.charAt(0) === 'A' ? 'p-ok' : 'p-info'); }}
+      ]), shown, { empty:'No students in this section.' }) + '</div>';
   };
+  // one subject's marks for the section, as the teacher enters them (AB when absent)
+  function mkHtml(){
+    var M = S.mked, o = OUT(M.e), list = stuIn(M.u), t = SUBT[M.u] && SUBT[M.u][M.x] ? staffById(SUBT[M.u][M.x]) : null, any = list.some(function(s){ return mk(s, M.e, M.x) !== null; });
+    return '<div class="form"><div class="row"><b>' + esc(M.e) + ' \u00b7 ' + esc(M.x) + ' \u00b7 ' + esc(uName(M.u)) + '</b><span class="sub">Out of ' + o + (any ? ' \u00b7 entered by ' + esc(t ? t.name : OWNER) : '') + '</span></div>' +
+      '<p class="sub">Type the marks for each student. Type AB if they missed the exam.</p><div class="reg">' +
+      list.map(function(s, i){ var v = mk(s, M.e, M.x); return '<label class="reg-row" for="mk-' + s.id + '"><span class="sub num" style="width:26px">' + (i + 1) + '</span><span style="flex:1;text-align:left"><b>' + esc(s.name) + '</b><span class="sub"> \u00b7 ' + esc(s.father) + '</span></span>' +
+        '<input id="mk-' + s.id + '" class="mk-in" data-s="' + s.id + '" inputmode="decimal" autocomplete="off" value="' + (v === null ? '' : v) + '" style="width:72px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px" aria-label="Marks of ' + esc(s.name) + ' out of ' + o + '"><span class="sub num" style="width:44px">/ ' + o + '</span></label>'; }).join('') +
+      '</div><div id="mk-err"></div><button class="btn btn-primary" data-a="mksave">' + (any ? 'Save changes' : 'Save marks') + '</button></div>';
+  }
 
   // the app's Fees page: one month at a time, a student's late fine on the same row as the tuition, Collect plus a ⋯ menu
   function rollNo(s){ return s.roll || (9000 + s.id); }
@@ -2082,6 +2108,14 @@ button,select,input{font:inherit;color:inherit}
     else if (a === 'lateremind') openModal('Late comers · ' + MNL[S.attMonth] + ' 2026', '<p>Only students late 3 times or more in ' + MNL[S.attMonth] + '. Brothers and sisters with the same WhatsApp number get one message: ' + val + ' families.</p><p class="sub">Demo: nothing is sent.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>');
     else if (a === 'att'){ var as0 = byId(val), was = attOf(as0, S.attDay); attOverride[S.attDay + ':' + val] = el.dataset.s; if (was !== el.dataset.s) log('attendance', 'Changed ' + as0.name + ' (' + sName(as0) + ') on ' + dayLabel(S.attDay) + ' from ' + was + ' to ' + el.dataset.s, false, { act:'revertAtt', sid: as0.id, day: S.attDay, old: was, before: was, after: el.dataset.s }); render(); toast('Attendance updated' + (el.dataset.s === 'A' ? '. The parent gets an absence alert.' : '.')); }
     // results
+    else if (a === 'mkopen'){ S.mked = { e:S.resExam, u:S.resClass, x:val }; openModal(val + ' marks', mkHtml(), true); }
+    else if (a === 'mksave'){ var M = S.mked, mo = OUT(M.e), bad = [], vals = {};
+      document.querySelectorAll('.mk-in').forEach(function(inp){ var t = inp.value.trim().toUpperCase(), sid = +inp.dataset.s; if (!t || t === 'AB'){ vals[sid] = null; return; } var n = Number(t); if (!(n >= 0 && n <= mo && /^d+(.5)?$/.test(t))){ bad.push(byId(sid).name); inp.closest('.reg-row').classList.add('m-A'); } else vals[sid] = n; });
+      if (bad.length){ document.getElementById('mk-err').innerHTML = err('Check the marks of ' + esc(bad.slice(0, 3).join(', ')) + (bad.length > 3 ? ' and ' + (bad.length - 3) + ' more' : '') + ': a number from 0 to ' + mo + ', or AB.'); return; }
+      var ch = 0; Object.keys(vals).forEach(function(sid){ var s = byId(sid), old = mk(s, M.e, M.x), nv = vals[sid]; if (old !== nv){ ch++; if (nv === null) delete s.marks[M.e][M.x]; else s.marks[M.e][M.x] = nv; } });
+      if (ch) log('marks', M.e + ' ' + M.x + ' marks of ' + uName(M.u) + ' saved (' + ch + ' changed)');
+      closeModal(); render(); toast(ch ? 'Marks saved.' : 'Nothing was changed.'); }
+    else if (a === 'resprint') toast('In the app this prints one A4 result card per student (' + val + ').');
     else if (a === 'sendres'){
       var e0 = S.resExam, rl = students.filter(function(s){ return uOf(s) === S.resClass && pctOf(s, e0) !== null; }).sort(function(x, y){ return pctOf(y, e0) - pctOf(x, e0); });
       var s1 = rl[0], o = OUT(e0), miss = rl.filter(function(s){ return entered(s, e0).length < subjectsOf(gOf(S.resClass)).length; }).length;
