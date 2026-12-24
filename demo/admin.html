@@ -753,15 +753,16 @@ button,select,input{font:inherit;color:inherit}
   // ================= state =================
   // hide money on the dashboard and Finance (eye button), remembered on this device
   var HIDE0 = (function(){ try { return localStorage.getItem('sd-hide-money') === '1'; } catch(e){ return false; } })();
+  var MORE = {};   // the ⋯ menu of each kind of row: MORE[kind](id) gives its buttons
   var S = { hideMoney: HIDE0, view:'dashboard', q:{}, sort:{}, page:{}, modal:null,
     stuClass:'all', stuFee:'all', staffRole:'all', attClass:'5|A', stClass:'5|A', stuStatus:'active', proFrom:'10', proHeld:{}, actWho:'all', actKind:'all', actFlag:false, attDay: DAYS[DAYS.length-1], attView:'daily', attMonth: CUR, subClass:'5', subBy:'class', subTeacher:null, colDay: DAYS[DAYS.length-1], colMethod:'all', colQ:'', colSid:null, user:null, resExam:'Mid-term', resClass:'5|A',
     feeType:'all', feeClass:'all', feeStatus:'due', expMonth:CUR, expCat:'all', plPer:'year', plMonth:CUR };
-  var ROLE_NAV = { owner:['dashboard','announce','collection','students','promote','matric','staff','classteachers','subjects','subjectteachers','attendance','results','fees','dues','expenses','finance','activity','settings'], admin:['dashboard','announce','students','promote','matric','staff','classteachers','subjects','subjectteachers','attendance','results','activity'], accountant:['collection','fees','dues','students','expenses'] };
+  var ROLE_NAV = { owner:['dashboard','announce','collection','students','promote','matric','staff','staffatt','payroll','classteachers','subjects','subjectteachers','attendance','results','fees','dues','expenses','finance','activity','settings'], admin:['dashboard','announce','students','promote','matric','staff','staffatt','staffatt','payroll','classteachers','subjects','subjectteachers','attendance','results','activity'], accountant:['collection','fees','dues','students','expenses'] };
   function navFor(){ var allow = ROLE_NAV[S.user ? S.user.role : 'owner']; return NAV.filter(function(n){ return allow.indexOf(n[0]) >= 0; }).sort(function(a,b){ return allow.indexOf(a[0]) - allow.indexOf(b[0]); }); }
   function canSee(v){ return ROLE_NAV[S.user ? S.user.role : 'owner'].indexOf(v) >= 0; }
-  var NAV = [['promote','New session','chart'],['matric','Matric batch','doc'],['activity','Activity log','clock'],['announce','Announcements','doc'],['classteachers','Classes','book'],['subjects','Subjects','book'],['subjectteachers','Subject teachers','users'],['collection','Daily collection','cash'],['dashboard','Dashboard','home'],['students','Students','student'],['staff','Staff','users'],['attendance','Attendance','check'],['results','Exams & results','doc'],['fees','Fees','card'],['dues','Outstanding dues','doc'],['expenses','Expenses','card'],['finance','Finance','chart'],['settings','Settings','gear']];
+  var NAV = [['promote','New session','chart'],['matric','Matric batch','doc'],['activity','Activity log','clock'],['announce','Announcements','doc'],['classteachers','Classes','book'],['subjects','Subjects','book'],['subjectteachers','Subject teachers','users'],['collection','Daily collection','cash'],['dashboard','Dashboard','home'],['students','Students','student'],['staff','Staff','users'],['staffatt','Staff attendance','check'],['payroll','Payroll','cash'],['attendance','Attendance','check'],['results','Exams & results','doc'],['fees','Fees','card'],['dues','Outstanding dues','doc'],['expenses','Expenses','card'],['finance','Finance','chart'],['settings','Settings','gear']];
   // the menu in groups, as in the app: Setup (used a few times a year) sits at the bottom, folded
-  var GROUPS = [['home','',['dashboard']],['money','Fees & money',['collection','fees','dues','expenses','finance']],['students','Students',['students','attendance','results','announce']],['staff','Staff',['staff']],['setup','Setup',['classteachers','subjects','subjectteachers','promote','matric','activity','settings']]];
+  var GROUPS = [['home','',['dashboard']],['money','Fees & money',['collection','fees','dues','expenses','finance']],['students','Students',['students','attendance','results','announce']],['staff','Staff',['staff','staffatt','payroll']],['setup','Setup',['classteachers','subjects','subjectteachers','promote','matric','activity','settings']]];
   var SETUP_OPEN = (function(){ try { return localStorage.getItem('sd-setup-open') === '1'; } catch(e){ return false; } })();
   var icons = {
     home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
@@ -1300,31 +1301,128 @@ button,select,input{font:inherit;color:inherit}
       ], rows, { empty:'Nothing matches these filters.', rowAttr: logRowAttr });
   };
 
+  // Staff as in the app: one Edit button and a ⋯ menu; salaries only for the owner; logins shown per person
+  function staffLogin(u){ var em = { admin:'admin@xyzschool.pk', accountant:'accounts@xyzschool.pk' }; return u.role === 'admin' || u.role === 'accountant' ? { role: u.role === 'admin' ? 'Admin' : 'Accountant', email: em[u.role] } : null; }
   VIEWS.staff = function(){
-    var act = STAFF.filter(function(u){ return !u.left; }), pr = payroll(CUR), adm = isAdm();
-    var rows = act.filter(function(u){ return (S.staffRole === 'all' || u.role === S.staffRole) && match('staff', u.name + ' ' + u.phone + ' ' + roleLabel(u)); });
-    var pend = act.filter(function(u){ return u.salPending; });
-    if (!adm) rows = rows.slice().sort(function(a, b){ return (b.salPending ? 1 : 0) - (a.salPending ? 1 : 0); });
+    var act = STAFF.filter(function(u){ return !u.left; }), gone = STAFF.filter(function(u){ return u.left; }), pr = payroll(CUR), adm = isAdm(), tab = S.staffTab || 'active';
+    var kindOf = function(u){ return u.role === 'teacher' ? 'teacher' : u.role === 'support' ? 'support' : 'office'; };
+    var rows = (tab === 'left' ? gone : act).filter(function(u){ return (S.staffRole === 'all' || kindOf(u) === S.staffRole) && match('staff', u.name + ' ' + u.phone + ' ' + roleLabel(u) + ' ' + teachesOf(u).map(function(x){ return x.subs.join(' '); }).join(' ')); });
+    var teachers = act.filter(function(u){ return u.role === 'teacher'; }), ctSet = {}; Object.keys(CT).forEach(function(c){ if (CT[c]) ctSet[CT[c]] = 1; });
     var cols = [
-        {k:'name',label:'Name',v:function(u){ return u.name; },h:function(u){ return '<b>' + esc(u.name) + '</b>'; }},
-        {k:'role',label:'Role',v:roleLabel,h:function(u){ return pill(esc(roleLabel(u)), u.role === 'teacher' ? 'p-ok' : u.role === 'accountant' || u.role === 'admin' ? 'p-warn' : 'p-info'); }},
-        {k:'phone',label:'Mobile',v:function(u){ return fmtPhone(u.phone); }},
-        {k:'cls',label:'Teaches',v:function(u){ return teachesOf(u).length; },h:function(u){ if (u.role !== 'teacher') return '<span class="sub">—</span>'; var t = teachesOf(u); if (!t.length) return '<button class="btn btn-sm" data-a="teachview" data-v="' + u.id + '">No subjects yet ▾</button>';
-          var txt = t.map(function(x){ return uName(x.c) + ': ' + x.subs.join(', '); }).join(' · '); return '<button class="btn btn-sm" data-a="teachview" data-v="' + u.id + '" title="' + esc(txt) + '">' + esc(subjSummary(t)) + ' in ' + t.length + ' class' + (t.length > 1 ? 'es' : '') + ' ▾</button>' + (ctOf(u).length ? '<div class="sub" style="margin-top:4px">Class teacher: ' + ctOf(u).map(uName).join(', ') + '</div>' : ''); }},
-        {k:'join',label:'Joined',v:function(u){ return u.joined; },h:function(u){ return ymLabel(u.joined); }}
+        {k:'name',label:'Name',v:function(u){ return u.name; },h:function(u){ return '<b>' + esc(u.name) + '</b>' + (u.joined ? '<div class="sub">Joined ' + esc(u.joined) + '</div>' : ''); }},
+        {k:'role',label:'Role',v:roleLabel},
+        {k:'phone',label:'Mobile',v:function(u){ return fmtPhone(u.phone); },h:function(u){ return '<span class="num">' + esc(fmtPhone(u.phone)) + '</span>'; }},
+        {k:'cls',label:'Teaches',v:function(u){ return subjSummary(teachesOf(u)); },h:function(u){ if (u.role !== 'teacher') return '<span class="sub">\u2014</span>'; var t = teachesOf(u);
+          return '<button class="btn btn-sm" data-a="teachview" data-v="' + u.id + '">' + (t.length ? esc(subjSummary(t)) + ' in ' + t.length + ' class' + (t.length > 1 ? 'es' : '') : 'No subjects yet') + ' \u25be</button>' + (ctOf(u).length ? '<div class="sub" style="margin-top:4px">Class teacher: ' + ctOf(u).map(uName).join(', ') + '</div>' : ''); }},
+        {k:'login',label:'Login',v:function(u){ var l = staffLogin(u); return u.role === 'teacher' ? (u.salPending ? 'No login yet' : 'Teacher app') : l ? 'Dashboard (' + l.role + ')' : ''; },h:function(u){ var l = staffLogin(u);
+          return u.role === 'teacher' ? (u.salPending ? pill('No login yet', 'p-warn') : pill('Teacher app', 'p-ok')) : l ? pill(l.role, 'p-ok') + '<div class="sub num">' + l.email + '</div>' : '<span class="sub">\u2014</span>'; }}
     ];
     if (!adm) cols.push(
         {k:'sal',label:'Salary',r:1,v:curSalary,h:function(u){ return u.salPending ? pill('Not set','p-warn') : mnf(curSalary(u)); }},
-        {k:'inc',label:'Last increment',v:sinceRaise,h:function(u){ if (u.salPending) return '<span class="sub">—</span>'; var t = u.incs.length ? esc(ymLabel(u.incs[u.incs.length-1].month)) + ' (+' + mnf(u.incs[u.incs.length-1].to - u.incs[u.incs.length-1].from) + ')' : 'None since joining'; return t + (sinceRaise(u) >= 12 ? ' ' + pill(sinceRaise(u) + ' mo','p-warn') : ''); }});
-    cols.push({k:'x',label:'',act:1,h:function(u){ return (u.role === 'teacher' ? '<button class="btn btn-sm" data-a="teachassign" data-v="' + u.id + '">Subjects</button>' : '') + (adm ? '' : '<button class="btn btn-sm' + (u.salPending ? ' btn-primary' : '') + '" data-a="inc" data-v="' + u.id + '">' + (u.salPending ? 'Set salary' : 'Increment') + '</button>') + '<button class="btn btn-sm" data-a="staffedit" data-v="' + u.id + '">Edit</button>' + (u.id === (S.user && S.user.staffId) ? '' : '<button class="btn btn-sm btn-danger" data-a="staffdel" data-v="' + u.id + '">Remove</button>'); }});
-    return '<div class="kpis">' + kpi('Staff', act.length, act.filter(function(u){ return u.role === 'teacher'; }).length + ' teachers') +
-      (adm ? kpi('Support staff', act.filter(function(u){ return u.role === 'support'; }).length, 'Guards, peons, drivers') :
-        kpi('Monthly payroll', mfmt(pr.total), 'Added to expenses automatically') + kpi(pend.length ? 'Salary not set' : 'Increments due', pend.length || act.filter(function(u){ return sinceRaise(u) >= 12; }).length, pend.length ? 'New staff added by the admin' : '12+ months since last raise', 'warn')) +
-      kpi('Logins', act.filter(function(u){ return u.role !== 'support'; }).length, 'Teachers on the app, office on the web') + '</div>' +
-      '<div class="toolbar">' + search('staff', 'Name, phone or role') + sel('f-role','staffrole', [['all','All roles'],['teacher','Teachers'],['admin','Admin'],['accountant','Accountants'],['support','Support staff']], S.staffRole, 'Role') +
-        '<span class="spacer"></span>' + exportBtns(adm ? 'staff list' : 'staff and payroll') + '<button class="btn btn-primary" data-a="staffadd">Add staff member</button></div>' +
-      table('staff', cols, rows);
+        {k:'inc',label:'Last increment',v:sinceRaise,h:function(u){ if (u.salPending) return '<span class="sub">\u2014</span>'; var t = u.incs.length ? esc(ymLabel(u.incs[u.incs.length-1].month)) + ' (+' + mnf(u.incs[u.incs.length-1].to - u.incs[u.incs.length-1].from) + ')' : 'None since joining'; return t + (sinceRaise(u) >= 12 ? ' ' + pill(sinceRaise(u) + ' mo','p-warn') : ''); }});
+    cols.push({k:'x',label:'',act:1,h:function(u){ return u.left ? '<button class="btn btn-sm" data-a="staffback" data-v="' + u.id + '">Back on staff</button>' : '<button class="btn btn-sm" data-a="staffedit" data-v="' + u.id + '">Edit</button><button type="button" class="btn btn-sm more-dots" data-a="more" data-k="staff" data-v="' + u.id + '" aria-label="More for ' + esc(u.name) + '" aria-haspopup="menu">\u22ef</button>'; }});
+    return '<div class="kpis">' + kpi('Staff', act.length, teachers.length + ' teachers') + kpi('Teacher app logins', teachers.filter(function(u){ return !u.salPending; }).length, 'of ' + teachers.length + ' teachers') +
+        kpi('Class teachers', Object.keys(ctSet).length, Object.keys(CT).filter(function(c){ return CT[c]; }).length + ' sections covered') +
+        (adm ? '' : kpi('Monthly payroll', mfmt(pr.total), act.filter(function(u){ return u.salPending; }).length + ' without a salary set', act.some(function(u){ return u.salPending; }) ? 'warn' : '')) + '</div>' +
+      '<div class="toolbar">' + search('staff', 'Name, phone, subject or job') + sel('f-role','staffrole', [['all','All roles'],['teacher','Teachers'],['office','Office'],['support','Support staff']], S.staffRole, 'Role') +
+        '<div class="field">Status<div class="seg" role="group" aria-label="Status"><button type="button" data-a="staffseg" data-v="active" aria-pressed="' + (tab === 'active') + '">On staff</button><button type="button" data-a="staffseg" data-v="left" aria-pressed="' + (tab === 'left') + '">Left</button></div></div>' +
+        '<span class="spacer"></span>' + exportBtns('Staff') + '<button class="btn btn-primary" data-a="staffadd">Add staff member</button></div>' +
+      table('staff', cols, rows, { empty:'Nobody matches.' }) +
+      '<p class="sub">Class teachers are set on the Classes page. ' + (adm ? 'Salaries are set by the owner.' : 'Salaries are seen by the owner only; pay them on the Payroll page.') + '</p>';
   };
+  MORE.staff = function(id){ var u = staffById(id), b = '';
+    if (!isAdm()) b += '<button class="btn btn-sm" data-a="inc" data-v="' + id + '">' + (u.salPending ? 'Set salary' : 'Increment') + '</button>';
+    if (u.role === 'teacher') b += '<button class="btn btn-sm" data-a="staffpin" data-v="' + id + '">' + (u.salPending ? 'Make app login' : 'New PIN') + '</button>';
+    if (staffLogin(u)) b += '<button class="btn btn-sm" data-a="staffpw" data-v="' + id + '">Reset password</button>';
+    b += (u.id === (S.user && S.user.staffId) ? '' : '<button class="btn btn-sm btn-danger" data-a="staffdel" data-v="' + id + '">Leaves</button>');
+    return b; };
+
+  // ---- Staff attendance as in the app: one register a day for all staff; leaves counted against the year ----
+  var stAttOv = {}, LEAVES_YEAR = 12;
+  function onStaff(u, d){ return d.slice(0,7) >= u.joined && !(u.left && d.slice(0,7) >= u.left); }
+  function stAtt(u, d){ var k = d + ':' + u.id; if (stAttOv[k]) return stAttOv[k]; var x = lrnd(u.id * 733 + +d.slice(8) * 31 + +d.slice(5,7) * 977); return x < .025 ? 'A' : x < .06 ? 'L' : 'P'; }
+  function stTally(m){ var t = {}; STAFF.forEach(function(u){ t[u.id] = { P:0, A:[], L:[] }; }); schoolDays(m).forEach(function(d){ STAFF.forEach(function(u){ if (!onStaff(u, d)) return; var x = stAtt(u, d); if (x === 'P') t[u.id].P++; else t[u.id][x].push(d); }); }); return t; }
+  function stYear(){ var t = {}; STAFF.forEach(function(u){ t[u.id] = { P:0, A:[], L:[] }; }); ATT_MONTHS.forEach(function(m){ var mt = stTally(m); STAFF.forEach(function(u){ t[u.id].P += mt[u.id].P; t[u.id].A = t[u.id].A.concat(mt[u.id].A); t[u.id].L = t[u.id].L.concat(mt[u.id].L); }); }); return t; }
+  var ST_WORD = { P:'Present', A:'Absent', L:'Leave' }, ST_KIND = { P:'p-ok', A:'p-bad', L:'p-warn' }, ST_NEXT = { P:'A', A:'L', L:'P' };
+  VIEWS.staffatt = function(){
+    var v = S.saView || 'day', today = DAYS[DAYS.length-1];
+    var out = '<div class="toolbar"><div class="field">View<div class="seg" role="group" aria-label="View"><button type="button" data-a="saview" data-v="day" aria-pressed="' + (v === 'day') + '">Daily</button><button type="button" data-a="saview" data-v="month" aria-pressed="' + (v === 'month') + '">Monthly and leaves</button></div></div></div>';
+    if (v === 'day'){
+      var d = S.saDate || today, open = isSchoolDay(d), list = STAFF.filter(function(u){ return onStaff(u, d); });
+      if (!S.saMarks || S.saMarks.d !== d){ S.saMarks = { d:d, m:{} }; list.forEach(function(u){ S.saMarks.m[u.id] = stAtt(u, d); }); }
+      var mk = S.saMarks.m, c = { P:0, A:0, L:0 }; list.forEach(function(u){ c[mk[u.id] || 'P']++; });
+      var wd = new Date(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8)).getDay();
+      return out + '<div class="panel form"><div class="toolbar"><label class="field" for="sa-d">Date<input id="sa-d" type="date" data-a="sadate" value="' + d + '" min="2026-01-01" max="' + today + '"></label><span class="spacer"></span><span class="sub">' + (open ? 'Taken by ' + esc(OWNER) : wd === 0 || wd === 6 ? 'Weekly holiday' : 'School closed') + '</span></div>' +
+        '<div class="row"><b>' + dWeek(d) + ' ' + d.slice(0,4) + '</b></div>' +
+        (!open ? '<div class="banner p-info">' + (wd === 0 || wd === 6 ? '<b>' + (wd === 0 ? 'Sunday' : 'Saturday') + ', a weekly holiday</b> for staff. No staff register is taken. Weekly holidays are set in Settings.' : 'School closed on this day: <b>Summer vacation</b>. No staff register is taken.') + '</div></div>' :
+        '<div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">' + pill(c.P + ' present', 'p-ok') + pill(c.A + ' absent', 'p-bad') + pill(c.L + ' leave', 'p-warn') + '<button type="button" class="btn btn-sm" data-a="saall">All present</button></div>' +
+        '<p class="sub">Tap a name: Present \u2192 Absent \u2192 Leave. Leave is time off the school allowed; it counts against the year\u2019s leaves. Absent is time off without leave.</p>' +
+        '<div class="reg">' + list.map(function(u, i){ var x = mk[u.id] || 'P'; return '<button type="button" class="reg-row m-' + x + '" data-a="satap" data-v="' + u.id + '"><span class="sub num" style="width:26px">' + (i + 1) + '</span><span style="flex:1;text-align:left"><b>' + esc(u.name) + '</b><span class="sub"> \u00b7 ' + esc(roleLabel(u)) + '</span></span>' + pill(ST_WORD[x], ST_KIND[x]) + '</button>'; }).join('') + '</div>' +
+        '<button class="btn btn-primary" data-a="sasave">Save changes</button></div>');
+    }
+    var m = S.saMonth != null ? S.saMonth : CUR, mt = stTally(m), yt = stYear(), q = S.q.sa || '';
+    var rows = STAFF.filter(function(u){ return schoolDays(m).some(function(d){ return onStaff(u, d); }); }).filter(function(u){ return match('sa', u.name + ' ' + roleLabel(u)); });
+    var absentDays = rows.reduce(function(a,u){ return a + mt[u.id].A.length; }, 0), leaveDays = rows.reduce(function(a,u){ return a + mt[u.id].L.length; }, 0);
+    var used = function(u){ return yt[u.id].L.length; }, over = STAFF.filter(function(u){ return used(u) > LEAVES_YEAR; }).length;
+    return out + '<div class="toolbar">' + sel('f-sam','samonth', ATT_MONTHS.slice().reverse().map(function(x){ return [x, MNL[x] + ' 2026']; }), m, 'Month') + search('sa', 'Name or role') + '<span class="spacer"></span>' + exportBtns('Staff attendance ' + MNL[m] + ' 2026') + '</div>' +
+      '<div class="kpis">' + kpi('Registers, ' + MNL[m] + ' 2026', schoolDays(m).length, 'days marked') + kpi('Absent days', absentDays, 'all staff, this month', absentDays ? 'warn' : 'ok') + kpi('Leave days', leaveDays, 'all staff, this month') +
+        kpi('Leaves a year', LEAVES_YEAR, isAdm() ? 'Set by the owner' : 'Set in Settings', over ? 'warn' : '') + '</div>' +
+      '<p class="sub">Absent days show on the Payroll page. When the owner pays someone who was absent, the app offers to cut those days; it is the owner\u2019s choice. Press Details (or the name) to see every leave and absent day of the year.</p>' +
+      table('sa', [
+        {k:'name',label:'Name',v:function(u){ return u.name; },h:function(u){ return '<button type="button" class="linkish" data-a="sarec" data-v="' + u.id + '" title="See the record: every leave and absent day">' + esc(u.name) + '</button>' + (u.left ? '<div class="sub">Left ' + esc(u.left) + '</div>' : ''); }},
+        {k:'role',label:'Role',v:roleLabel},
+        {k:'p',label:'Present',r:1,v:function(u){ return mt[u.id].P; }},
+        {k:'a',label:'Absent',r:1,v:function(u){ return mt[u.id].A.length; },h:function(u){ var a = mt[u.id].A; return a.length ? '<span title="' + a.map(dShort).join(', ') + '">' + pill(String(a.length), 'p-bad') + '</span>' : '<span class="sub">0</span>'; }},
+        {k:'l',label:'Leave',r:1,v:function(u){ return mt[u.id].L.length; },h:function(u){ var l = mt[u.id].L; return l.length ? '<span title="' + l.map(dShort).join(', ') + '">' + pill(String(l.length), 'p-warn') + '</span>' : '<span class="sub">0</span>'; }},
+        {k:'y',label:'Leaves in 2026',r:1,v:used,h:function(u){ var n = used(u); return n > LEAVES_YEAR ? pill(n + ' of ' + LEAVES_YEAR + ', ' + (n - LEAVES_YEAR) + ' over', 'p-bad') : '<span class="num">' + n + ' of ' + LEAVES_YEAR + (n === LEAVES_YEAR ? '<span class="sub"> \u00b7 none left</span>' : '') + '</span>'; }},
+        {k:'rec',label:'',act:1,h:function(u){ return '<button class="btn btn-sm" data-a="sarec" data-v="' + u.id + '">Details</button>'; }}
+      ], rows, { empty:'No staff this month.' });
+  };
+  function saRecHtml(u){ var yt = stYear()[u.id], L = yt.L.length, A = yt.A.length, days = yt.A.map(function(d){ return [d,'A']; }).concat(yt.L.map(function(d){ return [d,'L']; })).sort(function(a,b){ return a[0] < b[0] ? -1 : 1; });
+    return '<div class="kpis">' + kpi('Leaves', L + ' of ' + LEAVES_YEAR, L > LEAVES_YEAR ? (L - LEAVES_YEAR) + ' over' : (LEAVES_YEAR - L) + ' left', L > LEAVES_YEAR ? 'bad' : '') + kpi('Absent', A, '', A ? 'warn' : '') + kpi('Present', yt.P, yt.P + A + L + ' registers') + '</div>' +
+      '<div class="tablewrap"><table><thead><tr><th>Month</th><th class="r">Present</th><th class="r">Absent</th><th class="r">Leave</th></tr></thead><tbody>' + ATT_MONTHS.map(function(m){ var t = stTally(m)[u.id]; return '<tr><td>' + MNL[m] + ' 2026</td><td class="r num">' + t.P + '</td><td class="r num">' + t.A.length + '</td><td class="r num">' + t.L.length + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Date</th><th>Marked</th><th>Register taken by</th></tr></thead><tbody>' + (days.length ? days.map(function(x, i){ return '<tr><td class="num">' + (i + 1) + '</td><td>' + dWeek(x[0]) + '</td><td>' + pill(ST_WORD[x[1]], ST_KIND[x[1]]) + '</td><td>' + esc(OWNER) + '</td></tr>'; }).join('') : '<tr><td colspan="4" class="sub">No leave or absent day this year.</td></tr>') + '</tbody></table></div>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>'; }
+
+  // ---- Payroll as in the app: one month, Mark paid (with the absent days to cut, if the owner wants) ----
+  var PAID = {};
+  (function(){ ATT_MONTHS.concat([5,6]).forEach(function(m){ if (m >= CUR) return; PAID[m] = {}; payroll(m).rows.forEach(function(r){ PAID[m][r.u.id] = { on:'2026-' + two(m + 2) + '-0' + (1 + r.u.id % 4), method: r.u.role === 'support' ? 'Cash' : 'Bank transfer', amount:r.amt }; }); }); })();
+  function staffKind(u){ return u.role === 'teacher' ? 'teacher' : u.role === 'support' ? 'support' : 'office'; }
+  VIEWS.payroll = function(){
+    var m = S.payMonth != null ? S.payMonth : CUR, pr = payroll(m), paid = PAID[m] || (PAID[m] = {}), mt = stTally(m);
+    var rows = pr.rows.filter(function(r){ return !r.u.salPending; }), notSet = STAFF.filter(function(u){ return !u.left && u.salPending; });
+    var fs = S.payStatus || 'all', fk = S.payKind || 'all';
+    var shown = rows.filter(function(r){ return match('pay', r.u.name + ' ' + roleLabel(r.u)) && (fs === 'all' || (fs === 'paid' ? !!paid[r.u.id] : !paid[r.u.id])) && (fk === 'all' || staffKind(r.u) === fk); });
+    var unpaid = rows.filter(function(r){ return !paid[r.u.id]; }), toPay = shown.filter(function(r){ return !paid[r.u.id]; }), filtered = shown.length !== rows.length;
+    var total = rows.reduce(function(a,r){ return a + r.amt; }, 0), paidSum = rows.filter(function(r){ return paid[r.u.id]; }).reduce(function(a,r){ return a + (paid[r.u.id].amount || r.amt); }, 0);
+    return '<div class="toolbar">' + sel('f-pm','paymonth', [10,9,8,7,6,5,4,3,2,1,0].map(function(x){ return [x, MNL[x] + ' 2026']; }), m, 'Month') + '<span class="spacer"></span>' + exportBtns('Payroll ' + MNL[m] + ' 2026') +
+        (toPay.length ? '<button class="btn btn-primary" data-a="payall" data-v="' + m + '">' + (filtered ? 'Mark these ' + toPay.length + ' paid' : 'Mark all paid (' + toPay.length + ')') + '</button>' : rows.length && !unpaid.length ? pill('Everyone paid for ' + MNL[m] + ' 2026', 'p-ok') : '') + '</div>' +
+      '<div class="kpis">' + kpi('Payroll, ' + MNL[m] + ' 2026', mfmt(total), rows.length + ' staff') + kpi('Paid', mfmt(paidSum), (rows.length - unpaid.length) + ' of ' + rows.length, 'ok') +
+        kpi('Still to pay', mfmt(unpaid.reduce(function(a,r){ return a + r.amt; }, 0)), unpaid.length + ' staff', unpaid.length ? 'warn' : 'ok') + (notSet.length ? kpi('Salary not set', notSet.length, 'Set it on this page', 'warn') : '') + '</div>' +
+      (notSet.length ? '<div class="banner p-warn">No salary yet for: ' + notSet.map(function(u){ return esc(u.name); }).join(', ') + '. <button class="btn btn-sm" data-a="inc" data-v="' + notSet[0].id + '">Set salary for ' + esc(notSet[0].name) + '</button></div>' : '') +
+      '<div class="toolbar">' + search('pay', 'Name or role') + sel('f-ps','paystatus', [['all','All'],['unpaid','Not paid'],['paid','Paid']], fs, 'Status') + sel('f-pk','paykind', [['all','All staff'],['teacher','Teachers'],['office','Office'],['support','Support staff']], fk, 'Staff') + '</div>' +
+      table('pay', [
+        {k:'name',label:'Name',v:function(r){ return r.u.name; },h:function(r){ return '<b>' + esc(r.u.name) + '</b>' + (r.u.left ? '<div class="sub">Left ' + esc(r.u.left) + '</div>' : ''); }},
+        {k:'role',label:'Role',v:function(r){ return roleLabel(r.u); }},
+        {k:'sal',label:'Salary',r:1,v:function(r){ return r.amt; },h:function(r){ return mnf(r.amt); }},
+        {k:'ab',label:'Absent',r:1,v:function(r){ return mt[r.u.id].A.length; },h:function(r){ var n = mt[r.u.id].A.length; return n ? pill(n + ' day' + (n === 1 ? '' : 's'), 'p-warn') : '<span class="sub">\u2014</span>'; }},
+        {k:'st',label:'Status',v:function(r){ return paid[r.u.id] ? 'Paid' : 'Not paid'; },h:function(r){ var p = paid[r.u.id]; return p ? pill('Paid ' + p.on.slice(8) + '/' + p.on.slice(5,7) + ' \u00b7 ' + p.method, 'p-ok') + (p.cut ? '<div class="sub">Rs ' + mnf(p.cut) + ' cut, ' + p.absent + ' absent</div>' : '') : pill('Not paid', 'p-warn'); }},
+        {k:'x',label:'',act:1,h:function(r){ return (paid[r.u.id] ? '<button class="btn btn-sm" data-a="payundo" data-v="' + r.u.id + '">Undo</button>' : '<button class="btn btn-sm btn-primary" data-a="payone" data-v="' + r.u.id + '">Mark paid</button>') +
+          '<button type="button" class="btn btn-sm more-dots" data-a="more" data-k="pay" data-v="' + r.u.id + '" aria-label="More for ' + esc(r.u.name) + '" aria-haspopup="menu">\u22ef</button>'; }}
+      ], shown, { empty: rows.length ? 'Nobody matches these filters.' : 'No salaries for this month yet.', foot: shown.length ? '<tfoot><tr><td colspan="2">' + (filtered ? 'Total of ' + shown.length + ' shown' : 'Total') + '</td><td class="r num">' + mnf(shown.reduce(function(a,r){ return a + r.amt; }, 0)) + '</td><td colspan="3"></td></tr></tfoot>' : '' }) +
+      '<p class="sub">Salaries count as an expense of the month on the Finance page. Only the owner sees this page.</p>';
+  };
+  MORE.pay = function(id){ var u = staffById(id); return (u.left ? '' : '<button class="btn btn-sm" data-a="inc" data-v="' + id + '">Increment</button>') + '<button class="btn btn-sm" data-a="payslip" data-v="' + id + '">Payslips</button>'; };
+  var PAY_METHOD = 'Cash';
+  function methodPick(){ return '<label class="field" for="pmm" style="max-width:260px">Paid by<select id="pmm" data-a="paymeth">' + METHODS.map(function(x){ return '<option' + (x === PAY_METHOD ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>'; }
+  function payHtml(uid){ var m = S.payMonth != null ? S.payMonth : CUR, u = staffById(uid), amt = salaryAt(u, '2026-' + two(m + 1)), ab = stTally(m)[uid].A, n = ab.length, cut = Math.round(amt / 30 * n), on = !!S.payCut;
+    return (n ? '<p>' + esc(u.name) + ' was <b>absent ' + n + ' day' + (n === 1 ? '' : 's') + '</b> in ' + MNL[m] + ' 2026: ' + ab.map(dShort).join(', ') + '. Leave days are not counted here.</p>' +
+        '<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-a="paycut" data-v="' + uid + '"' + (on ? ' checked' : '') + '> Cut the absent days from the salary</label>' +
+        (on ? '<p class="sub">Worked out as Rs ' + mnf(amt) + ' \u00f7 30 \u00d7 ' + n + ' = Rs ' + mnf(cut) + '.</p>' : '')
+      : '<p>Mark the ' + MNL[m] + ' 2026 salary of <b>' + esc(u.name) + '</b> as paid? No absent days this month.</p>') +
+      '<div class="doc-total" style="display:flex;justify-content:space-between"><span>Salary Rs ' + mnf(amt) + (on ? ' \u2212 Rs ' + mnf(cut) : '') + '</span><b>Pay Rs ' + mnf(amt - (on ? cut : 0)) + '</b></div>' + methodPick() +
+      '<p class="sub">The payslip shows ' + (on ? 'the cut as a deduction' : 'the full salary') + '.' + (n ? ' It is your choice; nothing is cut on its own.' : '') + '</p>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Cancel</button><button class="btn btn-primary" data-a="payyes" data-v="' + uid + '">' + (on ? 'Pay Rs ' + mnf(amt - cut) : n ? 'Pay in full' : 'Mark paid (Rs ' + mnf(amt) + ')') + '</button></div>'; }
 
   // ---- Attendance as in the app: Daily (sections and their registers), Monthly, Yearly and Late comers ----
   var lateOverride = {};
@@ -1716,7 +1814,7 @@ button,select,input{font:inherit;color:inherit}
   };
   // the ⋯ menu of a fee row, as in the app: opens beside the button, closes on a click elsewhere, Escape or scroll
   function closeMore(){ var m = document.getElementById('more-menu'); if (m) m.remove(); }
-  var MORE = {};
+  // (MORE, the ⋯ menus, is made near the top)
   MORE.stu = function(id){ return '<button class="btn btn-sm" data-a="profile" data-v="' + id + '">Profile</button><button class="btn btn-sm btn-danger" data-a="stuleave" data-v="' + id + '">Leaves school</button>'; };
   function openMore(btn){
     closeMore();
@@ -1949,7 +2047,7 @@ button,select,input{font:inherit;color:inherit}
   function v(id){ var el = document.getElementById(id); return el ? el.value : ''; }
 
   // ================= render =================
-  var TITLES = { dues:['Outstanding dues','Fees still to pay, and reminders'], matric:['Matric batch','Board exams and Class 10'], promote:['New session','Move students up in April'], activity:['Activity log','Every change, kept for good'], announce:['Announcements','Messages to parents and teachers'], classteachers:['Classes','Sections, fees, class teachers'], subjects:['Subjects','Subjects and their teachers'], subjectteachers:['Subject teachers','Who teaches which subject'], collection:['Daily collection','Take fees, today\u2019s receipts'], dashboard:['Dashboard', SCHOOL], students:['Students','Profiles and concessions'], staff:['Staff','Records, logins and salaries'], attendance:['Attendance','Daily registers and alerts'], results:['Exams & results','Marks and result cards'], fees:['Fees','Monthly fees and challans'], expenses:['Expenses','Bills and purchases'], finance:['Finance','Money in, out and saved'], settings:['Settings','Profile, fee rules, holidays, exams'] };
+  var TITLES = { staffatt:['Staff attendance','Presence and leaves'], payroll:['Payroll','Salaries, owner only'], dues:['Outstanding dues','Fees still to pay, and reminders'], matric:['Matric batch','Board exams and Class 10'], promote:['New session','Move students up in April'], activity:['Activity log','Every change, kept for good'], announce:['Announcements','Messages to parents and teachers'], classteachers:['Classes','Sections, fees, class teachers'], subjects:['Subjects','Subjects and their teachers'], subjectteachers:['Subject teachers','Who teaches which subject'], collection:['Daily collection','Take fees, today\u2019s receipts'], dashboard:['Dashboard', SCHOOL], students:['Students','Profiles and concessions'], staff:['Staff','Records, logins and salaries'], attendance:['Attendance','Daily registers and alerts'], results:['Exams & results','Marks and result cards'], fees:['Fees','Monthly fees and challans'], expenses:['Expenses','Bills and purchases'], finance:['Finance','Money in, out and saved'], settings:['Settings','Profile, fee rules, holidays, exams'] };
   var WEB_USERS = [
     { email:'owner@xyzschool.pk', password:'demo1234', name:OWNER, role:'owner', title:'Owner / Principal' },
     { email:'admin@xyzschool.pk', password:'demo1234', name:'Saima Khan', role:'admin', title:'Admin', staffId:13 },
@@ -2090,7 +2188,29 @@ button,select,input{font:inherit;color:inherit}
     else if (a === 'srole'){ var f = document.getElementById('staff-form'), u0 = f.dataset.id ? staffById(f.dataset.id) : null;
       var draft = { id: u0 && u0.id, name: v('tf-name'), phone: v('tf-phone').replace(/\D/g,''), job: v('tf-job'), classes: u0 ? u0.classes : [] };
       S.modal.html = staffForm(draft.id ? Object.assign({}, u0, { name: draft.name, phone: draft.phone || u0.phone }) : { name: draft.name, phone: draft.phone, job: draft.job }, '', val); renderModal(); }
-    else if (a === 'staffdel'){ var su = staffById(val); openModal('Remove staff member', confirmBox('Remove <b>' + esc(su.name) + '</b>? ' + (isAdm() ? 'Their salary stops from December' : 'Salary stops from December') + (su.role !== 'support' ? ' and their login stops working' : '') + '.' + (isAdm() ? '' : ' Past salaries stay in your reports.'), 'staffdelyes', val, 'Remove')); }
+    else if (a === 'saview'){ S.saView = val; S.page = {}; render(); }
+    else if (a === 'satap'){ S.saMarks.m[val] = ST_NEXT[S.saMarks.m[val] || 'P']; render(); }
+    else if (a === 'saall'){ Object.keys(S.saMarks.m).forEach(function(id){ S.saMarks.m[id] = 'P'; }); render(); }
+    else if (a === 'sasave'){ var sm = S.saMarks, sc = { A:0, L:0 }, sch = 0; Object.keys(sm.m).forEach(function(id){ var u = staffById(id), was = stAtt(u, sm.d); if (was !== sm.m[id]){ sch++; stAttOv[sm.d + ':' + id] = sm.m[id]; } if (sm.m[id] !== 'P') sc[sm.m[id]]++; });
+      if (sch) log('staff', 'Staff attendance of ' + dayLabel(sm.d) + ' saved: ' + sc.A + ' absent, ' + sc.L + ' on leave'); toast('Staff attendance saved: ' + sc.A + ' absent, ' + sc.L + ' on leave.'); }
+    else if (a === 'sarec'){ var ru = staffById(val); openModal(esc(ru.name) + ' · 2026 record', saRecHtml(ru), true); }
+    else if (a === 'payone'){ S.payCut = false; S.payUid = val; openModal('Pay salary · ' + esc(staffById(val).name), payHtml(val)); }
+    else if (a === 'payyes'){ var pm = S.payMonth != null ? S.payMonth : CUR, pu = staffById(val), pa = salaryAt(pu, '2026-' + two(pm + 1)), pab = stTally(pm)[val].A.length, pcut = S.payCut ? Math.round(pa / 30 * pab) : 0;
+      (PAID[pm] = PAID[pm] || {})[val] = { on: DAYS[DAYS.length-1], method: PAY_METHOD, amount: pa - pcut, cut: pcut || 0, absent: pab };
+      log('staff', MNL[pm] + ' salary of ' + pu.name + ' marked paid: ' + fmt(pa - pcut) + ', ' + PAY_METHOD + (pcut ? ' (Rs ' + mnf(pcut) + ' cut for ' + pab + ' absent)' : '')); closeModal(); render(); toast('Marked ' + pu.name + ' as paid.'); }
+    else if (a === 'payall'){ var am = +val, list0 = payroll(am).rows.filter(function(r){ return !r.u.salPending && !(PAID[am] && PAID[am][r.u.id]); });
+      openModal('Mark salaries paid', '<p>Mark the ' + MNL[am] + ' 2026 salary of <b>' + list0.length + ' staff</b> as paid? Total <b>Rs ' + mnf(list0.reduce(function(a,r){ return a + r.amt; }, 0)) + '</b>.</p>' + methodPick() + '<div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Cancel</button><button class="btn btn-primary" data-a="payallyes" data-v="' + am + '">Mark ' + list0.length + ' paid</button></div>'); }
+    else if (a === 'payallyes'){ var am2 = +val, l2 = payroll(am2).rows.filter(function(r){ return !r.u.salPending && !(PAID[am2] && PAID[am2][r.u.id]); }); PAID[am2] = PAID[am2] || {};
+      l2.forEach(function(r){ PAID[am2][r.u.id] = { on: DAYS[DAYS.length-1], method: PAY_METHOD, amount: r.amt }; }); log('staff', MNL[am2] + ' salaries of ' + l2.length + ' staff marked paid (' + PAY_METHOD + ')'); closeModal(); render(); toast('Marked ' + l2.length + ' staff as paid.'); }
+    else if (a === 'payundo'){ var um = S.payMonth != null ? S.payMonth : CUR, uu = staffById(val); openModal('Undo the payment', '<p>Mark the ' + MNL[um] + ' 2026 salary of <b>' + esc(uu.name) + '</b> as not paid?</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Cancel</button><button class="btn btn-primary" data-a="payundoyes" data-v="' + val + '">Mark as not paid</button></div>'); }
+    else if (a === 'payundoyes'){ var um2 = S.payMonth != null ? S.payMonth : CUR; delete PAID[um2][val]; log('staff', MNL[um2] + ' salary of ' + staffById(val).name + ' marked as not paid'); closeModal(); render(); toast(staffById(val).name + ': marked as not paid.'); }
+    else if (a === 'payslip'){ var su0 = staffById(val), sm0 = S.payMonth != null ? S.payMonth : CUR, sp = PAID[sm0] && PAID[sm0][val];
+      openModal('Payslips · ' + esc(su0.name), '<div class="tablewrap"><table><thead><tr><th>Month</th><th class="r">Salary</th><th>Status</th><th></th></tr></thead><tbody>' + [10,9,8,7,6,5,4,3,2,1,0].filter(function(x){ return salaryAt(su0, '2026-' + two(x + 1)) > 0; }).map(function(x){ var p = PAID[x] && PAID[x][val]; return '<tr><td>' + MNL[x] + ' 2026</td><td class="r num">' + mnf(salaryAt(su0, '2026-' + two(x + 1))) + '</td><td>' + (p ? pill('Paid ' + p.on.slice(8) + '/' + p.on.slice(5,7), 'p-ok') : pill('Not paid', 'p-warn')) + '</td><td class="act">' + (p ? '<button class="btn btn-sm" data-a="dl" data-v="Payslip ' + esc(su0.name) + ' ' + MNL[x] + '">Print</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div><p class="sub">A payslip prints on A5, with signatures at the bottom.</p>'); }
+    else if (a === 'staffseg'){ S.staffTab = val; S.page = {}; render(); }
+    else if (a === 'staffback'){ var bu = staffById(val); delete bu.left; log('staff', bu.name + ' is back on the staff'); render(); toast(bu.name + ' is back on the staff.'); }
+    else if (a === 'staffpin'){ var pu = staffById(val); openModal('Teacher app login', '<p><b>' + esc(pu.name) + '</b> signs in to the teacher app with their mobile number and a PIN.</p><p class="sub">Demo: in the app a new 6-digit PIN is made here, to give to the teacher.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>'); }
+    else if (a === 'staffpw'){ var wu = staffById(val); openModal('Reset password', '<p>Scolvio emails <b>' + esc(staffLogin(wu).email) + '</b> a link to set a new password.</p><p class="sub">Demo: nothing is sent.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>'); }
+    else if (a === 'staffdel'){ var su = staffById(val); openModal('Leaves the school', confirmBox('Mark <b>' + esc(su.name) + '</b> as left? ' + (isAdm() ? 'Their salary stops from December' : 'Salary stops from December') + (su.role !== 'support' ? ' and their login stops working' : '') + '.' + (isAdm() ? '' : ' Past salaries stay in your reports.'), 'staffdelyes', val, 'Mark as left')); }
     else if (a === 'staffdelyes'){ var gu = staffById(val); gu.left = '2026-12'; log('staff', 'Removed ' + gu.name + ' (' + roleLabel(gu) + ') from staff, salary stops from Dec 2026', true, { act:'restoreStaff', uid: gu.id, rows:[['Role', roleLabel(gu)], ['Mobile', fmtPhone(gu.phone)]] }); closeModal(); render(); toast(gu.name + ' removed.'); }
     else if (a === 'inc'){ if (isAdm()) return; var iu0 = staffById(val); openModal(iu0.salPending ? 'Set salary' : 'Salary increment', incForm(iu0), !iu0.salPending, function(){ return incForm(iu0); }); }
     else if (a === 'slip'){ if (isAdm()) return; var iu = staffById(val); openModal('Increment slip', slipHtml(iu, iu.incs[iu.incs.length-1])); }
@@ -2235,6 +2355,13 @@ button,select,input{font:inherit;color:inherit}
     if (a === 'attm'){ S.attMonth = +el.value; var ds = schoolDays(S.attMonth); S.attDay = ds[ds.length-1]; S.page = {}; render(); return; }
     if (a === 'attdate'){ S.attDate = el.value && el.value <= DAYS[DAYS.length-1] ? el.value : DAYS[DAYS.length-1]; render(); return; }
     if (a === 'lateu'){ S.lateUnit = el.value; S.page = {}; render(); return; }
+    if (a === 'sadate'){ S.saDate = el.value && el.value <= DAYS[DAYS.length-1] ? el.value : DAYS[DAYS.length-1]; render(); return; }
+    if (a === 'samonth'){ S.saMonth = +el.value; S.page = {}; render(); return; }
+    if (a === 'paymonth'){ S.payMonth = +el.value; S.page = {}; render(); return; }
+    if (a === 'paystatus'){ S.payStatus = el.value; S.page = {}; render(); return; }
+    if (a === 'paykind'){ S.payKind = el.value; S.page = {}; render(); return; }
+    if (a === 'paymeth'){ PAY_METHOD = el.value; return; }
+    if (a === 'paycut'){ S.payCut = el.checked; openModal(S.modal.title, payHtml(el.dataset.v)); return; }
     if (a === 'duescls'){ S.duesCls = el.value; S.page = {}; render(); return; }
     if (a === 'duesmode'){ S.duesMode = el.value; S.page = {}; render(); return; }
     if (a === 'feemo'){ S.feeMonth = +el.value; S.page = {}; render(); return; }
