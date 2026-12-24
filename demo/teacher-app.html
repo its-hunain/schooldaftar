@@ -136,6 +136,61 @@ button{cursor:pointer}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
 .pager button:disabled{opacity:.45;cursor:default}
 @media (prefers-reduced-motion: no-preference){ .sheet{animation:up .18s ease-out} @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}} }
+
+/* as in the app's teacher app (src/styles.css .t-app): dark head with round bottom corners, white panels, bottom tab bar */
+.app{background:var(--bg);border-radius:28px;min-height:760px}
+.top{background:#0b1220;color:#fff;padding:18px 16px 20px;border-radius:0 0 18px 18px;gap:0}
+.top .row{flex-wrap:nowrap}
+.top h2{margin:10px 0 0;font-family:var(--display);font-size:20px}
+.top .sub{color:#b8c6cf}
+.logo{font-size:18px;color:#fff;gap:10px}
+.logo i{width:30px;height:30px;border-radius:9px;background:#4ade80}
+.netpill{border:0;cursor:pointer}
+.body{padding:16px 14px 20px;gap:14px;overflow:visible}
+.ttl{margin:0;font-family:var(--display);font-size:26px}
+.form{display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h2{margin:0;font-family:var(--display);font-size:16px}
+.row{flex-wrap:wrap}
+.row.line{border-bottom:1px solid var(--line);padding-bottom:8px}
+.notice{border-top:1px solid var(--line);padding:10px 0 0}
+.ntext{font-size:14px;white-space:pre-wrap}
+.field{font-weight:600;font-size:12px}
+.field select,.field input{font-weight:400}
+.btn{border-radius:10px;font-size:13.5px;min-height:40px;padding:8px 14px}
+.btn-sm{min-height:32px;padding:4px 10px;font-size:12.5px;border-radius:8px}
+.seg{display:inline-flex;overflow-x:auto;border-radius:10px}
+.seg button{flex:0 0 auto;border-radius:8px;padding:6px 12px;min-height:34px}
+.banner{border-radius:10px}
+.reg{display:flex;flex-direction:column;gap:6px}
+.reg-row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 12px;min-height:52px;width:100%;color:var(--ink);text-align:left;font-size:14px}
+.reg-row:disabled{cursor:default;opacity:1}
+.reg-row .nm{flex:1;min-width:0}
+.reg-row.m-A{background:var(--bad-bg);border-color:var(--bad)}
+.reg-row.m-L{background:var(--warn-bg);border-color:var(--warn)}
+.reg-row .mark{width:72px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;min-height:0;background:var(--surface);color:var(--ink)}
+.choice{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px}
+.choice input{margin-top:3px}
+.choice:has(input:checked){border-color:var(--brand);background:var(--surface-2)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.tablewrap table{width:100%;border-collapse:collapse;font-size:13.5px}
+.tablewrap th,.tablewrap td{padding:10px 12px;text-align:left;border-top:1px solid var(--line);white-space:nowrap}
+.tablewrap thead th{border-top:0;background:var(--surface-2);font-size:12px;color:var(--muted);font-weight:600}
+.tablewrap tbody tr:first-child td{border-top:0}
+.tablewrap .r{text-align:right}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.search{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);color:var(--ink);font-size:14px}
+.minput{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface);color:var(--ink)}
+.rolebtn{background:var(--surface);min-height:60px;padding:10px 12px;border-radius:12px;width:100%;color:var(--ink)}
+.rolebtn .sub{display:block}
+.tabs{position:sticky;bottom:0;margin-top:auto;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px;z-index:3}
+.tabs button{font-size:11px;font-weight:500;padding:6px 0;min-height:48px;gap:2px}
+.tabs svg{width:22px;height:22px}
+.tabs button[aria-current="page"]{font-weight:700}
+.overlay{position:fixed;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal{background:var(--surface);border-radius:18px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.modal h3{margin:0;font-family:var(--display);font-size:18px}
+.empty{padding:18px}
 </style>
 
 <div class="wrap">
@@ -169,7 +224,7 @@ button{cursor:pointer}
   function uName(k){ var c = gOf(k), x = secOf(k); return SECTIONS[c] && SECTIONS[c].length > 1 ? cn(c) + (/^\d/.test(c) ? '-' : ' ') + x : cn(c); }
   function uOf(s){ return s.cls + '|' + s.sec; }
   function sName(s){ return uName(uOf(s)); }
-  function stuIn(k){ return students.filter(function(s){ return uOf(s) === k; }); }
+  function stuIn(k){ return students.filter(function(s){ return uOf(s) === k; }).sort(function(a, b){ return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; }); }
   function inCls(s, val){ return !val || val === 'all' || s.cls === val || uOf(s) === val; }
   function p2(n){ return ('0' + n).slice(-2); }
   var SUBJ = {}, SUBT = {};
@@ -303,7 +358,7 @@ button{cursor:pointer}
   function myTeach(){ return teachesOf(S.user); }
   function myUnits(){ var o = myCT().slice(); myTeach().forEach(function(t){ if (o.indexOf(t.c) < 0) o.push(t.c); }); return units().filter(function(k){ return o.indexOf(k) >= 0; }); }
 
-  var S = { user:null, tab:'home', online:true, queue:[], att:{}, attDraft:{}, attU:null, attView:'today', mkExam:'Mid-term', mkKey:null, mkErr:'', stuU:'all', q:'', stuPg:1, pg:{}, mkDraft:{}, sheet:null, lgPhone:'', lgPin:'', lgErr:'', pinErr:'', lastSync:'08:02', toast:'' };
+  var S = { user:null, tab:'home', online:true, queue:[], att:{}, attDraft:{}, lateDraft:{}, attU:null, attDate:null, attState:'', ask:null, mkExam:'Monthly test', mkOpen:null, mkErr:'', mkState:'', stuU:'all', q:'', mkDraft:{}, sheet:null, sheetExam:null, lgPhone:'', lgPin:'', lgErr:'', pinErr:'', lastSync:'08:02', toast:'' };
 
   var icons = {
     home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
@@ -313,239 +368,276 @@ button{cursor:pointer}
     user:'<circle cx="12" cy="7" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/>'
   };
   function ico(k){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[k] + '</svg>'; }
-  function header(title, sub){
-    return '<div class="top"><div class="top-row"><div class="logo"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#04140b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13"/></svg></i>Scolvio</div>' +
-      (S.user ? '<button class="net" data-a="net" aria-label="Network: ' + (S.online ? 'online' : 'offline') + '. Tap to switch for the demo.">' + (S.online ? 'Online' : 'Offline') + (S.queue.length ? ' · ' + S.queue.length + ' to sync' : '') + '<span class="' + (S.online ? 'on' : 'off') + '">' + (S.online ? 'ON' : 'OFF') + '</span></button>' : '') +
-      '</div><h1>' + title + '</h1><p>' + sub + '</p></div>';
+  var BRAND = '<div class="logo"><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0b1220" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg></i>Scolvio</div>';
+  function longDate(d){ var dt = new Date(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8)); return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][dt.getDay()] + ', ' + (+d.slice(8)) + ' ' + MNL[+d.slice(5,7)-1] + ' ' + d.slice(0,4); }
+  function header(){
+    if (!S.user) return '<div class="top">' + BRAND + '</div>';
+    return '<div class="top"><div class="row">' + BRAND + '<button class="pill ' + (S.online ? 'p-ok' : 'p-warn') + ' netpill" data-a="net" aria-label="' + (S.online ? 'Online' : 'Offline') + '. Tap to switch for the demo.">' + (S.online ? 'Online' : 'Offline') + '</button></div>' +
+      '<h2>Assalam o Alaikum, ' + esc(first(S.user.name)) + '</h2><div class="sub">' + longDate(TODAY) + '</div></div>';
   }
   function tabs(){
-    return '<nav class="tabs" aria-label="Sections">' + [['home','Home','home'],['att','Attendance','check'],['marks','Marks','doc'],['stu','Students','users'],['me','Me','user']].map(function(t){ return '<button data-a="tab" data-v="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : '') + '>' + ico(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
+    return '<nav class="tabs" aria-label="Teacher app">' + [['home','Home','home'],['att','Attendance','check'],['marks','Marks','doc'],['stu','Students','user'],['me','Me','users']].map(function(t){ var cur = S.tab === t[0] || (t[0] === 'home' && S.tab === 'month'); return '<button data-a="tab" data-v="' + t[0] + '"' + (cur ? ' aria-current="page"' : '') + '>' + ico(t[2]) + '<span>' + t[1] + '</span></button>'; }).join('') + '</nav>';
   }
   function pill(t, c){ return '<span class="pill ' + c + '">' + t + '</span>'; }
   function banner(t, c){ return '<div class="banner ' + c + '" role="' + (c === 'p-bad' ? 'alert' : 'status') + '">' + t + '</div>'; }
+  function rollNo(s){ return s.roll || (9000 + s.id); }
+  function curSalary(u){ return u.incs.length ? u.incs[u.incs.length - 1].to : u.salary0; }
 
   // ---------- login ----------
   function viewLogin(){
-    return header('Teacher sign in', '' + SCHOOL + ' · staff app') + '<div class="body">' +
-      '<form class="card" id="login-form" novalidate><label class="field" for="lg-phone">Mobile number<input id="lg-phone" type="tel" inputmode="numeric" autocomplete="username" value="' + esc(S.lgPhone) + '" placeholder="03XX XXXXXXX"></label>' +
-      '<label class="field" for="lg-pin">6-digit PIN<input id="lg-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" value="' + esc(S.lgPin) + '" placeholder="••••"></label>' +
-      (S.lgErr ? banner(S.lgErr, 'p-bad') : '') + '<button class="btn btn-primary btn-block" type="submit">Sign in</button><p class="sub">Forgot your PIN? The school office can reset it from the web dashboard.</p></form>' +
-      banner('<span><b>Owner or accounts office?</b> Please sign in on the web dashboard. This app is only for teachers.</span>', 'p-info') +
-      '<div class="card"><p class="h" style="font-size:15px">Demo teachers</p><p class="sub">Tap one to fill it in. Each teacher only sees their own sections and subjects.</p><div class="roles">' +
-      (function(){ var pl = paged('login', teachers()); return '<div' + pl.anchor + '></div>' + pl.items.map(function(u){ var ct = ctOf(u), t = teachesOf(u), n = t.reduce(function(a,x){ return a + x.subs.length; }, 0);
-        return '<button class="rolebtn" type="button" data-a="fill" data-v="' + u.id + '"><span class="ic">' + ico('user') + '</span><span><b>' + esc(u.name) + '</b><span class="num">' + fmtPhone(u.phone) + ' · PIN ' + u.pin + '</span><br><span>' + (ct.length ? 'Class teacher: ' + ct.map(uName).join(', ') + ' · ' : '') + n + ' subjects</span></span></button>'; }).join('') + pl.pager; })() + '</div></div></div>';
+    return header() + '<div class="body"><form class="form" id="login-form" novalidate><div><h1 class="ttl">Teacher sign in</h1><p class="sub">' + esc(SCHOOL) + ' · staff app</p></div>' +
+      '<label class="field" for="lg-phone">Mobile number<input id="lg-phone" type="tel" inputmode="tel" autocomplete="username" value="' + esc(S.lgPhone) + '" placeholder="0300-1234567"></label>' +
+      '<label class="field" for="lg-pin">6-digit PIN<input id="lg-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" value="' + esc(S.lgPin) + '"></label>' +
+      (S.lgErr ? banner(S.lgErr, 'p-bad') : '') + '<button class="btn btn-primary" type="submit">Sign in</button><p class="sub">Forgot your PIN? The school office can make a new one.</p></form>' +
+      '<div class="panel"><div class="row"><h2>Demo teachers</h2><span class="sub">Only in this demo</span></div><p class="sub">Tap one to fill in the number and PIN. Each teacher sees only their own sections and subjects.</p>' +
+      teachers().map(function(u){ var ct = ctOf(u), n = teachesOf(u).reduce(function(a,x){ return a + x.subs.length; }, 0);
+        return '<button class="rolebtn" type="button" data-a="fill" data-v="' + u.id + '"><span class="avatar">' + esc(u.name.split(' ').map(function(w){ return w[0]; }).join('').slice(0,2)) + '</span><span><b>' + esc(u.name) + '</b><span class="sub">' + (ct.length ? 'Class teacher of ' + ct.map(uName).join(', ') + ' · ' : '') + n + ' subjects</span></span></button>'; }).join('') + '</div></div>';
   }
 
-  // ---------- pagination: every list shows PER_PAGE items with Previous / Next ----------
-  var PER_PAGE = 10;
-  function paged(key, list){
-    var pages = Math.max(1, Math.ceil(list.length / PER_PAGE)), p = Math.min(Math.max(1, S.pg[key] || 1), pages); S.pg[key] = p;
-    var from = (p - 1) * PER_PAGE;
-    return { items: list.slice(from, from + PER_PAGE), from: from,
-      pager: pages > 1 ? '<nav class="pager" aria-label="Pages"><button class="btn btn-sm" type="button" data-a="pg" data-k="' + esc(key) + '" data-v="' + (p - 1) + '"' + (p <= 1 ? ' disabled' : '') + '>Previous</button><span class="sub num">' + (from + 1) + '–' + Math.min(from + PER_PAGE, list.length) + ' of ' + list.length + ' · page ' + p + ' of ' + pages + '</span><button class="btn btn-sm" type="button" data-a="pg" data-k="' + esc(key) + '" data-v="' + (p + 1) + '"' + (p >= pages ? ' disabled' : '') + '>Next</button></nav>' : '',
-      anchor: ' data-pgk="' + esc(key) + '"' };
+  // ---------- attendance helpers ----------
+  function isSchool(d){ var wd = new Date(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8)).getDay(); return wd > 0 && wd < 6; }
+  function savedOn(k, d){ // a register of a day: today's from what the teacher saved, earlier days from the sample
+    if (d === TODAY) return S.att[k] || null;
+    if (DAYS.indexOf(d) < 0) return null;
+    var m = {}; stuIn(k).forEach(function(s){ m[s.id] = attOf(s, d); }); var u = CT[k] ? staffById(CT[k]) : null;
+    return { marks: m, late: {}, by: u ? u.name : 'Office', synced: true, time: '08:' + p2(10 + (hsh(DAYS.indexOf(d), 3) * 30 | 0)) };
   }
+  function cnt(marks){ var c = { P:0, A:0, L:0, n:0 }; Object.keys(marks).forEach(function(id){ c[marks[id]]++; c.n++; }); return c; }
+  function monthDocs(k){ return DAYS.map(function(d){ return savedOn(k, d); }).filter(Boolean); }
+  function secSeg(){ var ct = myCT(); if (ct.length < 2) return ''; var k = curU();
+    return '<div class="seg" role="group" aria-label="Section">' + ct.map(function(x){ return '<button data-a="attu" data-v="' + esc(x) + '" aria-pressed="' + (x === k) + '">' + uName(x) + '</button>'; }).join('') + '</div>'; }
+  function curU(){ var ct = myCT(); if (ct.indexOf(S.attU) < 0) S.attU = ct[0] || null; return S.attU; }
+  var NOTCT = banner('You are not a class teacher of any section yet. The school office sets class teachers on the Classes page.', 'p-info');
 
   // ---------- home ----------
-  function attSummary(k){ var a = S.att[k]; if (!a) return null; var c = { P:0, A:0, L:0 }; Object.keys(a.marks).forEach(function(id){ c[a.marks[id]]++; }); return c; }
-  function mkCount(k, x, e){ var l = stuIn(k); return { done: l.filter(function(s){ return mk(s, e, x) !== null; }).length, n: l.length }; }
+  var NOTICES = [
+    { t: 'Parent-teacher meeting', w: 'Wed 18 Nov, 3:40 pm', x: 'The parent-teacher meeting is on Saturday 28 November from 9 am to 12 noon. Please bring your class result sheets.' },
+    { t: 'Winter uniform', w: 'Mon 16 Nov, 10:05 am', x: 'Winter uniform starts from Tuesday 1 December. Please remind the students in your class.' }
+  ];
   function viewHome(){
-    var ct = myCT(), t = myTeach();
-    var pa = paged('home-att', ct), ps = paged('home-subs', t);
-    var att = ct.length ? '<div class="list"' + pa.anchor + '>' + pa.items.map(function(k){ var c = attSummary(k), a = S.att[k];
-        return '<div class="item"><div class="grow"><div class="name">' + uName(k) + '</div><div class="meta num">' + (c ? c.P + ' present · ' + c.A + ' absent · ' + c.L + ' leave · ' + (a.synced ? 'saved ' + a.time : 'saved on phone, waiting to sync') : stuIn(k).length + ' students · not taken yet') + '</div></div>' +
-          (c ? pill(a.synced ? 'Done' : 'To sync', a.synced ? 'p-ok' : 'p-warn') : '<button class="btn btn-sm btn-primary" data-a="goatt" data-v="' + esc(k) + '">Take</button>') + '</div>'; }).join('') + '</div>' + pa.pager
-      : '<p class="sub">You are not a class teacher, so you don’t take attendance. You enter marks for your subjects.</p>';
-    var subs = t.length ? '<div class="list"' + ps.anchor + '>' + ps.items.map(function(x){ var left = x.subs.filter(function(y){ var m = mkCount(x.c, y, S.mkExam); return m.done < m.n; });
-        return '<div class="item"><div class="grow"><div class="name">' + uName(x.c) + '</div><div class="meta">' + esc(x.subs.join(', ')) + '</div><div class="meta">' + S.mkExam + ': ' + (left.length ? left.length + ' subject' + (left.length > 1 ? 's' : '') + ' still missing marks' : 'all marks entered') + '</div></div>' +
-          '<button class="btn btn-sm' + (left.length ? ' btn-primary' : '') + '" data-a="gomk" data-v="' + esc(x.c + '::' + (left[0] || x.subs[0])) + '">' + (left.length ? 'Enter' : 'View') + '</button></div>'; }).join('') + '</div>' + ps.pager
-      : '<p class="sub">No subjects are assigned to you yet. The owner assigns them on the web dashboard.</p>';
-    return header('Assalam o Alaikum, ' + esc(first(S.user.name)), dayLabel(TODAY) + ' 2026') + '<div class="body">' +
-      (S.queue.length ? banner('<span><b>' + S.queue.length + ' change' + (S.queue.length > 1 ? 's' : '') + ' saved on this phone.</b> They sync on their own when the internet is back.</span>', 'p-warn') : '') +
-      '<div class="kpis"><div class="kpi"><div class="l">Class teacher of</div><div class="v">' + (ct.length ? ct.map(uName).join(', ').replace(/Class /g, '') : '—') + '</div><div class="s">' + ct.reduce(function(a,k){ return a + stuIn(k).length; }, 0) + ' students</div></div>' +
-      '<div class="kpi"><div class="l">Subjects you teach</div><div class="v num">' + t.reduce(function(a,x){ return a + x.subs.length; }, 0) + '</div><div class="s">in ' + t.length + ' section' + (t.length === 1 ? '' : 's') + '</div></div></div>' +
-      '<div class="card"><div class="row"><p class="h">Attendance today</p></div>' + att + '</div>' +
-      '<div class="card"><div class="row"><p class="h">Your subjects</p><span class="sub">' + S.mkExam + '</span></div>' + subs + '</div></div>';
+    var k = curU(), out = '';
+    out += '<div class="panel"><div class="row"><h2>Notices</h2><span class="sub">From the school office</span></div>' + NOTICES.map(function(n){ return '<div class="notice"><div class="row"><b>' + n.t + '</b><span class="sub">' + n.w + '</span></div><div class="ntext">' + n.x + '</div></div>'; }).join('') + '</div>';
+    if (!k) return out.replace(/^/, NOTCT);
+    var a = S.att[k], c = a ? cnt(a.marks) : null;
+    out = secSeg() + out + '<div class="panel"><div class="row"><h2>Attendance today</h2>' + (a ? pill(a.synced ? 'Taken' : 'Waiting to sync', a.synced ? 'p-ok' : 'p-warn') : pill('Not taken yet', 'p-warn')) + '</div>' +
+      '<div class="row"><span><b>' + uName(k) + '</b>' + (a ? '<span class="sub"> · ' + c.A + ' absent</span>' : '') + '</span><button class="btn btn-primary" data-a="goatt">' + (a ? 'View or change' : 'Take') + '</button></div></div>';
+    var docs = monthDocs(k), t = docs.reduce(function(x, d){ var q = cnt(d.marks); return { P: x.P + q.P, A: x.A + q.A, n: x.n + q.n }; }, { P:0, A:0, n:0 });
+    out += '<div class="panel"><div class="row"><h2>This month</h2><span class="sub">November 2026</span></div>' +
+      '<div class="row"><span>School days recorded</span><b class="num">' + docs.length + '</b></div><div class="row"><span>Average present</span><b class="num">' + (t.n ? Math.round(t.P / t.n * 100) : 0) + '%</b></div><div class="row"><span>Absences</span><b class="num">' + t.A + '</b></div></div>' +
+      '<button class="btn" data-a="tab" data-v="month">See the month, student by student</button>';
+    return out;
   }
 
   // ---------- attendance ----------
-  function draftFor(k){ if (!S.attDraft[k]){ var d = {}, a = S.att[k]; stuIn(k).forEach(function(s){ d[s.id] = a ? a.marks[s.id] || 'P' : 'P'; }); S.attDraft[k] = d; } return S.attDraft[k]; }
+  var NEXT = { P:'A', A:'L', L:'P' }, WORD = { P:'Present', A:'Absent', L:'Leave' }, KIND = { P:'p-ok', A:'p-bad', L:'p-warn' };
+  function draftFor(k, d){ var key = k + '@' + d; if (!S.attDraft[key]){ var x = {}, sv = savedOn(k, d); stuIn(k).forEach(function(s){ x[s.id] = sv ? sv.marks[s.id] || 'P' : 'P'; }); S.attDraft[key] = x; S.lateDraft[key] = Object.assign({}, sv && sv.late || {}); } return S.attDraft[key]; }
   function viewAtt(){
-    var ct = myCT();
-    if (!ct.length) return header('Attendance', 'Only class teachers take attendance') + '<div class="body"><div class="empty">You are not the class teacher of any section. The owner sets class teachers on the web dashboard.</div></div>';
-    var k = ct.indexOf(S.attU) >= 0 ? S.attU : ct[0]; S.attU = k;
-    var list = stuIn(k), d = draftFor(k), saved = S.att[k];
-    var segU = ct.length > 1 ? '<div class="seg" role="group" aria-label="Section">' + ct.map(function(x){ return '<button data-a="attu" data-v="' + esc(x) + '" aria-pressed="' + (x === k) + '">' + uName(x) + '</button>'; }).join('') + '</div>' : '';
-    var segV = '<div class="seg" role="group" aria-label="View">' + [['today','Today'],['month','This month']].map(function(x){ return '<button data-a="attv" data-v="' + x[0] + '" aria-pressed="' + (S.attView === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
-    var head = header('Attendance · ' + uName(k), dayLabel(TODAY) + (saved ? ' · saved at ' + saved.time : ' · not saved yet'));
-    if (S.attView === 'month'){
-      var past = DAYS.slice(0, -1);
-      var pm = paged('attm:' + k, list);
-      var rows = pm.items.map(function(s, i){ i += pm.from; var c = { P:0, A:0, L:0 }; past.forEach(function(dd){ c[attOf(s, dd)]++; }); var n = past.length; if (saved){ c[saved.marks[s.id]]++; n++; } var p = c.P / n;
-        return '<tr><td>' + (i + 1) + '</td><td>' + esc(s.name) + '</td><td class="r num">' + c.P + '</td><td class="r num"' + (c.A ? ' style="color:var(--bad);font-weight:700"' : '') + '>' + c.A + '</td><td class="r num">' + c.L + '</td><td class="r">' + pill(Math.round(p * 100) + '%', p < .75 ? 'p-bad' : p < .9 ? 'p-warn' : 'p-ok') + '</td></tr>'; }).join('');
-      return head + '<div class="body">' + segU + segV + '<p class="sub">November 2026 · ' + (past.length + (saved ? 1 : 0)) + ' school days' + (saved ? '' : ' (today not saved yet)') + '</p>' +
-        '<div class="card" style="padding:8px"' + pm.anchor + '><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>#</th><th>Student</th><th class="r">P</th><th class="r">A</th><th class="r">L</th><th class="r">%</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + pm.pager + '</div></div>';
-    }
-    var c = { P:0, A:0, L:0 }; list.forEach(function(s){ c[d[s.id]]++; });
-    return head + '<div class="body">' + segU + segV +
-      '<div class="row"><span style="display:flex;gap:6px;flex-wrap:wrap">' + pill(c.P + ' present', 'p-ok') + pill(c.A + ' absent', 'p-bad') + pill(c.L + ' leave', 'p-info') + '</span><button class="btn btn-sm" data-a="allp">All present</button></div>' +
-      (function(){ var pt = paged('attd:' + k, list); return '<div class="list"' + pt.anchor + '>' + pt.items.map(function(s, i){ i += pt.from; var st = d[s.id];
-        return '<div class="item"><span class="sub num" style="width:20px">' + (i + 1) + '</span><div class="grow"><div class="name">' + esc(s.name) + '</div><div class="meta">' + esc(s.father) + '</div></div><span class="pal" role="group" aria-label="' + esc(s.name) + '">' +
-          [['P','Present'],['A','Absent'],['L','Leave']].map(function(o){ return '<button class="' + (st === o[0] ? 'sel-' + o[0] : '') + '" data-a="mark" data-v="' + s.id + '" data-s="' + o[0] + '" aria-pressed="' + (st === o[0]) + '" aria-label="' + o[1] + '">' + o[0] + '</button>'; }).join('') + '</span></div>'; }).join('') + '</div>' + pt.pager; })() +
-      '<p class="sub">Parents of absent students get a WhatsApp alert when you save. Leave sends no alert.' + (S.online ? '' : ' <b style="color:var(--warn)">You are offline:</b> it saves on this phone and the alerts go out once you’re back online.') + '</p>' +
-      '<button class="btn btn-primary btn-block" data-a="attsave">' + (saved ? 'Update attendance' : 'Save attendance') + '</button></div>';
+    var k = curU(); if (!k) return NOTCT;
+    var d = S.attDate || TODAY, list = stuIn(k), sv = savedOn(k, d), past = d !== TODAY;
+    var out = secSeg() + '<label class="field" for="t-date">Date<input id="t-date" type="date" data-a="attdate" value="' + d + '" min="2026-11-01" max="' + TODAY + '"></label>';
+    if (!isSchool(d)) return out + banner('School closed on this day: <b>Weekly holiday</b>. No register is taken.', 'p-info');
+    if (past && !sv) return out + banner('No register was taken on this day. A missed register can be taken up to 3 days later; for an older day, ask the office (owner or admin).', 'p-info');
+    var m = draftFor(k, d), late = S.lateDraft[k + '@' + d], c = cnt(m), ro = past;
+    out += '<div class="form"><div class="row"><b>' + uName(k) + ' · ' + longDate(d).replace(/ \d{4}$/, '').replace(',', '') + '</b><span class="sub">' + (sv ? 'Taken by ' + esc(sv.by || S.user.name) : 'Not taken yet') + '</span></div>' +
+      '<div class="row" style="justify-content:flex-start;gap:8px">' + pill(c.P + ' present', 'p-ok') + pill(c.A + ' absent', 'p-bad') + pill(c.L + ' leave', 'p-warn') + (!ro && !sv ? '<button type="button" class="btn btn-sm" data-a="allp">All present</button>' : '') + '</div>' +
+      (!ro ? '<p class="sub">' + (sv ? 'This register is saved. Tap a name to change it: came late (and when), present, leave or absent.' : 'Tap a name: Present \u2192 Absent \u2192 Leave.') + '</p>' : '') +
+      '<div class="reg">' + list.map(function(s, i){ var v = m[s.id] || 'P';
+        return '<button type="button" class="reg-row m-' + v + '" data-a="tap" data-v="' + s.id + '"' + (ro ? ' disabled' : '') + '><span class="sub num" style="width:26px">' + (i + 1) + '</span><span class="nm"><b>' + esc(s.name) + '</b><span class="sub"> · ' + esc(s.father) + '</span></span>' +
+          (v === 'P' && late[s.id] ? pill('Late · ' + late[s.id], 'p-info') : '') + pill(WORD[v], KIND[v]) + '</button>'; }).join('') + '</div>' +
+      (S.attState === 'queued' ? banner('Saved on this phone. It will be sent as soon as the internet is back. Open the app again with internet to be sure it reached the school.', 'p-warn') : S.attState === 'saved' ? banner('Attendance saved.', 'p-ok') : '') +
+      (ro ? banner('This is a saved register of a past day, so it can only be seen here. To change it, ask the office (owner or admin); they give the reason.', 'p-info')
+        : '<button class="btn btn-primary" data-a="attsave">' + (sv ? 'Save changes' : 'Save attendance (' + c.A + ' absent)') + '</button>') + '</div>';
+    return out;
+  }
+  function choiceHtml(s){ var key = S.attU + '@' + (S.attDate || TODAY), v = S.attDraft[key][s.id] || 'P', lt = S.lateDraft[key][s.id] || '', sv = savedOn(S.attU, S.attDate || TODAY), was = sv && sv.marks[s.id];
+    var why = S.ask.why || (v === 'P' ? (lt ? 'late' : 'present') : v);
+    var opt = function(w, t, sub){ return '<label class="choice"><input type="radio" name="why" data-a="why" value="' + w + '"' + (why === w ? ' checked' : '') + '> <span><b>' + t + '</b><span class="sub"> · ' + sub + '</span></span></label>'; };
+    return (was ? '<p class="sub">Saved in the register as <b>' + (was === 'P' && sv.late && sv.late[s.id] ? 'Late (' + sv.late[s.id] + ')' : WORD[was]) + '</b>. Choose what is right now.</p>' : '') +
+      opt('late', 'Came late', 'present, and counted as a late arrival') +
+      (why === 'late' ? '<label class="field" for="why-t" style="max-width:200px;margin-left:26px">Time ' + esc(s.name.split(' ')[0]) + ' came<input id="why-t" type="time" value="' + (lt || S.ask.time || '08:20') + '"></label>' : '') +
+      opt('present', was === 'A' ? 'Present, was in school' : 'Present', was === 'A' ? 'marked absent by mistake, or was out of class (washroom, office) at register time' : 'came on time') +
+      opt('L', 'Leave', 'away with permission') + opt('A', 'Absent', 'did not come') +
+      '<div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" data-a="sclose">Cancel</button><button type="button" class="btn btn-primary" data-a="whydone" data-v="' + s.id + '">Done</button></div>';
+  }
+  function viewMonth(){
+    var k = curU(); if (!k) return NOTCT;
+    var docs = monthDocs(k), rows = stuIn(k).map(function(s){ var ms = docs.map(function(d){ return d.marks[s.id]; }).filter(Boolean), p = ms.filter(function(x){ return x === 'P'; }).length;
+      return { s:s, p:p, a: ms.filter(function(x){ return x === 'A'; }).length, l: ms.filter(function(x){ return x === 'L'; }).length, pct: ms.length ? Math.round(p / ms.length * 100) : null }; })
+      .sort(function(x, y){ return (x.pct == null ? 101 : x.pct) - (y.pct == null ? 101 : y.pct); });
+    return secSeg() + '<div class="panel"><div class="row"><h2>' + uName(k) + '</h2><input type="month" aria-label="Month" value="2026-11" min="2026-11" max="2026-11" class="minput"></div><p class="sub">' + docs.length + ' school days recorded. Lowest attendance first.</p>' +
+      '<div class="tablewrap"><table><thead><tr><th>Student</th><th class="r">Present</th><th class="r">Absent</th><th class="r">%</th></tr></thead><tbody>' +
+      rows.map(function(r){ return '<tr><td>' + esc(r.s.name) + '</td><td class="r num">' + r.p + '</td><td class="r num">' + r.a + (r.l ? '<span class="sub"> +' + r.l + 'L</span>' : '') + '</td><td class="r num">' + (r.pct == null ? '\u2014' : '<span' + (r.pct < 75 ? ' style="color:var(--bad);font-weight:700"' : '') + '>' + r.pct + '%</span>') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   }
 
   // ---------- marks ----------
-  function mkOpts(){ var o = []; myTeach().forEach(function(t){ t.subs.forEach(function(x){ o.push([t.c + '::' + x, uName(t.c) + ' · ' + x]); }); }); return o; }
-  // Typed marks live in a draft until saved, so moving between pages keeps them.
-  function mkDKey(sid, e){ return S.mkKey + ':' + e + ':' + sid; }
-  function mkVal(s, e, x){ var d = S.mkDraft[mkDKey(s.id, e)]; if (d !== undefined) return d; var v = mk(s, e, x); return v === null ? '' : String(v); }
-  function mkOk(raw, o){ var n = Number(raw); return raw === '' || (n >= 0 && n <= o && n % 1 === 0); }
+  var PASS = 40;
+  function gradeOf(p){ return p >= 90 ? 'A+' : p >= 80 ? 'A' : p >= 70 ? 'B' : p >= 60 ? 'C' : p >= 50 ? 'D' : p >= PASS ? 'E' : 'F'; }
+  function rawMk(s, e, x){ return s.marks[e] ? s.marks[e][x] : undefined; }
+  function pairs(){ var o = []; myTeach().forEach(function(t){ t.subs.forEach(function(x){ o.push(t.c + '::' + x); }); }); return o; }
+  function sheetIn(k, e, x){ return stuIn(k).some(function(s){ return rawMk(s, e, x) !== undefined; }); }
   function viewMarks(){
-    var opts = mkOpts();
-    if (!opts.length) return header('Marks', 'Exam marks for your subjects') + '<div class="body"><div class="empty">No subjects are assigned to you yet. The owner assigns them on the web dashboard.</div></div>';
-    if (!opts.some(function(o){ return o[0] === S.mkKey; })) S.mkKey = opts[0][0];
-    var k = S.mkKey.split('::')[0], x = S.mkKey.split('::')[1], e = S.mkExam, o = OUT(e), list = stuIn(k);
-    var done = list.filter(function(s){ return mk(s, e, x) !== null; }), avg = done.length ? done.reduce(function(a,s){ return a + mk(s, e, x); }, 0) / done.length : null;
-    return header('Marks · ' + esc(x), uName(k) + ' · ' + e + ' (out of ' + o + ')') + '<div class="body">' +
-      '<div class="fields"><label class="field" for="mk-exam">Exam<select id="mk-exam" data-a="mkexam">' + EXAMS.map(function(ex){ return '<option value="' + ex[0] + '"' + (ex[0] === e ? ' selected' : '') + '>' + ex[0] + ' /' + ex[1] + '</option>'; }).join('') + '</select></label>' +
-      '<label class="field" for="mk-key">Class and subject<select id="mk-key" data-a="mkkey">' + opts.map(function(p){ return '<option value="' + esc(p[0]) + '"' + (p[0] === S.mkKey ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select></label></div>' +
-      '<div class="kpis"><div class="kpi"><div class="l">Entered</div><div class="v num">' + done.length + ' / ' + list.length + '</div><div class="s">Blank means not entered</div></div><div class="kpi"><div class="l">Class average</div><div class="v num">' + (avg === null ? '—' : (Math.round(avg * 10) / 10) + ' / ' + o) + '</div><div class="s">' + (avg === null ? 'No marks yet' : Math.round(avg / o * 100) + '%') + '</div></div></div>' +
-      (function(){ var pk = paged('mk:' + S.mkKey + ':' + e, list); return '<form id="mk-form" novalidate><div class="list"' + pk.anchor + '>' + pk.items.map(function(s, i){ i += pk.from; var v = mkVal(s, e, x), bad = !mkOk(v, o);
-        return '<div class="item"><span class="sub num" style="width:20px">' + (i + 1) + '</span><div class="grow"><div class="name">' + esc(s.name) + '</div></div><label class="sub" for="mk-' + s.id + '" style="display:flex;align-items:center;gap:6px"><input class="mark num" id="mk-' + s.id + '" data-sid="' + s.id + '" type="number" inputmode="numeric" min="0" max="' + o + '" value="' + esc(v) + '" placeholder="—"' + (bad ? ' style="border-color:var(--bad)"' : '') + ' aria-label="' + esc(s.name) + ' marks out of ' + o + '">/ ' + o + '</label></div>'; }).join('') + '</div>' + pk.pager; })() +
-      (S.mkErr ? banner(S.mkErr, 'p-bad') : '') +
-      '<p class="sub" style="margin-top:12px">You only see the subjects assigned to you. The owner sends result cards to parents from the web dashboard.</p>' +
-      '<button class="btn btn-primary btn-block" type="submit" style="margin-top:12px">Save marks</button></form></div>';
+    var e = S.mkExam, o = OUT(e);
+    if (S.mkOpen){ var k = S.mkOpen.split('::')[0], x = S.mkOpen.split('::')[1], list = stuIn(k), had = sheetIn(k, e, x);
+      return '<button class="btn" data-a="mkback">\u2190 Back to my subjects</button><form class="form" id="mk-form" novalidate><div class="row"><b>' + e + ' · ' + esc(x) + ' · ' + uName(k) + '</b><span class="sub">Out of ' + o + (had ? ' · entered by ' + esc(S.user.name) : '') + '</span></div>' +
+        '<p class="sub">Type the marks for each student. Type AB if they missed the exam.</p><div class="reg">' + list.map(function(s, i){ var dk = S.mkOpen + ':' + e + ':' + s.id, v = S.mkDraft[dk] !== undefined ? S.mkDraft[dk] : rawMk(s, e, x) === undefined ? '' : String(rawMk(s, e, x)), t = v.trim().toUpperCase(), wrong = t !== '' && t !== 'AB' && !(+t >= 0 && +t <= o);
+          return '<label class="reg-row' + (t === 'AB' ? ' m-L' : wrong ? ' m-A' : '') + '" for="mk-' + s.id + '"><span class="sub num" style="width:26px">' + (i + 1) + '</span><span class="nm"><b>' + esc(s.name) + '</b><span class="sub"> · ' + esc(s.father) + '</span></span>' +
+            '<input class="mark num" id="mk-' + s.id + '" data-sid="' + s.id + '" inputmode="decimal" value="' + esc(v) + '" aria-label="Marks of ' + esc(s.name) + ' out of ' + o + '"><span class="sub num" style="width:44px">/ ' + o + '</span></label>'; }).join('') + '</div>' +
+        (S.mkErr ? banner(S.mkErr, 'p-bad') : '') + (S.mkState === 'queued' ? banner('Saved on this phone. It will be sent as soon as the internet is back.', 'p-warn') : S.mkState === 'saved' ? banner('Marks saved.', 'p-ok') : '') +
+        '<button class="btn btn-primary" type="submit">' + (had ? 'Save changes' : 'Save marks') + '</button></form>';
+    }
+    var P = pairs().sort(function(a, b){ return a.split('::')[1] < b.split('::')[1] ? -1 : a.split('::')[1] > b.split('::')[1] ? 1 : uName(a.split('::')[0]) < uName(b.split('::')[0]) ? -1 : 1; });
+    return '<label class="field" for="tm-x">Exam<select id="tm-x" data-a="mkexam">' + EXAMS.map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === e ? ' selected' : '') + '>' + x[0] + ' · 2026-27 (out of ' + x[1] + ')</option>'; }).join('') + '</select></label>' +
+      '<div class="panel"><h2>My subjects</h2>' + (P.length ? P.map(function(p){ var k = p.split('::')[0], x = p.split('::')[1], d = sheetIn(k, e, x), q = S.queue.some(function(z){ return z.type === 'marks' && z.key === p + ':' + e; });
+        return '<div class="row line"><span><b>' + esc(x) + '</b> <span class="sub">' + uName(k) + '</span></span><span>' + (d ? pill(q ? 'Waiting to sync' : 'Entered', q ? 'p-warn' : 'p-ok') : pill('Not entered', 'p-warn')) + ' <button class="btn btn-sm btn-primary" data-a="mkopen" data-v="' + esc(p) + '">' + (d ? 'Open' : 'Enter') + '</button></span></div>'; }).join('')
+        : banner('No subjects are given to you yet. The school office sets subject teachers on the Subjects page.', 'p-info')) + '</div>' +
+      myCT().map(function(k){ return classResult(k, e); }).join('');
+  }
+  function classResult(k, e){
+    var o = OUT(e), subs = subjectsOf(gOf(k)), missing = subs.filter(function(x){ return !sheetIn(k, e, x); });
+    var rows = stuIn(k).map(function(s){ var got = 0, n = 0, fail = false; subs.forEach(function(x){ var v = rawMk(s, e, x); if (typeof v === 'number'){ got += v; n++; if (v / o * 100 < PASS) fail = true; } }); var pct = n ? Math.round(got / (n * o) * 1000) / 10 : null; return { s:s, pct:pct, g: pct == null ? '' : fail ? 'F' : gradeOf(pct) }; })
+      .filter(function(r){ return r.pct !== null; }).sort(function(a, b){ return b.pct - a.pct; });
+    rows.forEach(function(r, i){ r.pos = i && rows[i - 1].pct === r.pct ? rows[i - 1].pos : i + 1; });
+    return '<div class="panel"><div class="row"><h2>' + uName(k) + ' result</h2><span class="sub">Class teacher</span></div>' + (missing.length ? '<p class="sub">Waiting for: ' + esc(missing.join(', ')) + '</p>' : '') +
+      (rows.length ? rows.map(function(r){ return '<div class="row line"><span><b>' + r.pos + '.</b> ' + esc(r.s.name) + '</span><span class="num">' + r.pct + '% ' + pill(r.g, r.g === 'F' ? 'p-bad' : 'p-ok') + '</span></div>'; }).join('') : '<div class="empty">No marks yet.</div>') + '</div>';
   }
 
   // ---------- students ----------
-  var STU_PER_PAGE = 10;
   function viewStu(){
-    var U = myUnits(); if (S.stuU !== 'all' && U.indexOf(S.stuU) < 0) S.stuU = 'all';
-    var list = students.filter(function(s){ return (S.stuU === 'all' ? U.indexOf(uOf(s)) >= 0 : uOf(s) === S.stuU) && (!S.q || (s.name + ' ' + s.father).toLowerCase().indexOf(S.q.toLowerCase()) >= 0); });
-    var total = list.length, pages = Math.max(1, Math.ceil(total / STU_PER_PAGE));
-    S.stuPg = Math.min(Math.max(1, S.stuPg), pages);
-    var from = (S.stuPg - 1) * STU_PER_PAGE;
-    list = list.slice(from, from + STU_PER_PAGE);
-    return header('My students', U.length + ' section' + (U.length === 1 ? '' : 's') + ' you teach') + '<div class="body">' +
-      '<div class="fields"><label class="field" for="stu-u">Section<select id="stu-u" data-a="stuu"><option value="all">All my sections</option>' + U.map(function(k){ return '<option value="' + esc(k) + '"' + (S.stuU === k ? ' selected' : '') + '>' + uName(k) + (myCT().indexOf(k) >= 0 ? ' (class teacher)' : '') + '</option>'; }).join('') + '</select></label></div>' +
-      '<label class="field" for="stu-q">Search<input id="stu-q" type="search" data-a="q" value="' + esc(S.q) + '" placeholder="Student or father name"></label>' +
-      '<p class="sub num" id="stu-count">' + (pages > 1 ? 'Showing ' + (from + 1) + '–' + Math.min(from + STU_PER_PAGE, total) + ' of ' + total + ' students' : total + ' students') + '</p>' +
-      (list.length ? '<div class="list">' + list.map(function(s){ return '<div class="item"><div class="grow"><div class="name">' + esc(s.name) + '</div><div class="meta">' + uName(uOf(s)) + ' · ' + esc(s.father) + '</div></div><button class="btn btn-sm" data-a="stu" data-v="' + s.id + '">Details</button></div>'; }).join('') + '</div>' +
-        (pages > 1 ? '<nav class="pager" aria-label="Student pages"><button class="btn btn-sm" data-a="stupg" data-v="' + (S.stuPg - 1) + '"' + (S.stuPg <= 1 ? ' disabled' : '') + '>Previous</button><span class="sub num">Page ' + S.stuPg + ' of ' + pages + '</span><button class="btn btn-sm" data-a="stupg" data-v="' + (S.stuPg + 1) + '"' + (S.stuPg >= pages ? ' disabled' : '') + '>Next</button></nav>' : '')
-        : '<div class="empty">No students match.</div>') + '</div>';
+    var ct = myCT(), all = ct.concat(myUnits().filter(function(k){ return ct.indexOf(k) < 0; })); if (!all.length) return banner('No sections are given to you yet. The school office sets class teachers and subject teachers.', 'p-info');
+    if (S.stuU !== 'all' && all.indexOf(S.stuU) < 0) S.stuU = 'all';
+    var shown = S.stuU === 'all' ? all : [S.stuU], t = S.q.trim().toLowerCase();
+    return '<div class="panel"><label class="field" for="ts-u">Section<select id="ts-u" data-a="stuu"><option value="all">All my sections</option>' + all.map(function(k){ return '<option value="' + esc(k) + '"' + (S.stuU === k ? ' selected' : '') + '>' + uName(k) + (ct.indexOf(k) >= 0 ? ' (class teacher)' : '') + '</option>'; }).join('') + '</select></label>' +
+      '<input id="stu-q" type="search" data-a="q" aria-label="Search" placeholder="Search student or father name" value="' + esc(S.q) + '" class="search"></div>' +
+      shown.map(function(k){ var isCt = ct.indexOf(k) >= 0, list = stuIn(k), rows = list.filter(function(s){ return !t || (s.name + ' ' + s.father).toLowerCase().indexOf(t) >= 0; }), docs = isCt ? monthDocs(k) : [];
+        return '<div class="panel"><div class="row"><h2>' + uName(k) + '</h2><span class="sub">' + (isCt ? 'Class teacher · ' : '') + list.length + ' students</span></div>' +
+          (rows.length ? rows.map(function(s){ var ab = docs.filter(function(d){ return d.marks[s.id] === 'A'; }).length;
+            return '<div class="row line"><span><b>' + esc(s.name) + '</b><div class="sub">' + esc(s.father) + ' · roll no ' + rollNo(s) + '</div></span><span class="row" style="gap:6px">' + (isCt ? (ab ? pill(ab + ' absent', 'p-bad') : pill('Regular', 'p-ok')) : '') + '<button class="btn btn-sm" data-a="stu" data-v="' + s.id + '" data-k="' + esc(k) + '">Details</button></span></div>'; }).join('') : '<p class="empty">No students match.</p>') + '</div>'; }).join('');
   }
-  function stuSheet(s){
-    var k = uOf(s), past = DAYS.slice(0, -1), p = past.filter(function(d){ return attOf(s, d) === 'P'; }).length / past.length;
-    var mine = myTeach().filter(function(t){ return t.c === k; })[0], wa = '92' + s.parent.replace(/\D/g, '').slice(1);
-    return '<div class="rc"><div class="row"><b>' + esc(s.name) + '</b>' + pill(uName(k), 'p-info') + '</div>' +
-      [['Father', esc(s.father)], ['Date of birth', s.dob ? (+s.dob.slice(8)) + ' ' + MN[+s.dob.slice(5,7)-1] + ' ' + s.dob.slice(0,4) : '—'], ['Parent WhatsApp', esc(s.parent)], ['Emergency', esc(s.emerg || '—')], ['Address', esc(s.address || '—')], ['Attendance (Nov)', Math.round(p * 100) + '%']].map(function(r){ return '<div class="row"><span class="sub">' + r[0] + '</span><b style="text-align:right">' + r[1] + '</b></div>'; }).join('') + '</div>' +
-      (mine ? '<div class="rc"><b>Your subjects · Mid-term</b>' + mine.subs.map(function(x){ var v = mk(s, 'Mid-term', x); return '<div class="row"><span>' + esc(x) + '</span><b class="num">' + (v === null ? '—' : v + ' / 100') + '</b></div>'; }).join('') + '</div>' : '') +
-      '<div class="fields"><a class="btn btn-block" style="text-align:center;text-decoration:none;color:var(--ink)" href="tel:' + s.parent.replace(/\D/g, '') + '">Call parent</a><a class="btn btn-primary btn-block" style="text-align:center;text-decoration:none" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">WhatsApp parent</a></div>' +
-      '<p class="sub">Fees are not shown in the teacher app. Parents with fee questions should contact the accounts office.</p>';
+  function stuSheet(s, k){
+    var isCt = myCT().indexOf(k) >= 0, e = S.sheetExam || EXAMS[0][0], o = OUT(e), docs = isCt ? monthDocs(k) : [], ms = docs.map(function(d){ return d.marks[s.id]; }).filter(Boolean);
+    var p = ms.filter(function(x){ return x === 'P'; }).length, a = ms.filter(function(x){ return x === 'A'; }).length, l = ms.filter(function(x){ return x === 'L'; }).length;
+    var mine = myTeach().filter(function(t){ return t.c === k; })[0], subs = isCt ? subjectsOf(gOf(k)) : mine ? mine.subs : [];
+    return '<div class="row"><b style="font-size:17px">' + esc(s.name) + '</b>' + pill(uName(k), 'p-info') + '</div>' +
+      '<div class="tablewrap"><table><tbody><tr><td class="sub">Roll no</td><td class="r num"><b>' + rollNo(s) + '</b></td></tr><tr><td class="sub">' + (s.girl ? 'Daughter of' : 'Son of') + '</td><td class="r"><b>' + esc(s.father) + '</b></td></tr>' +
+        (isCt ? '<tr><td class="sub">Attendance this month</td><td class="r">' + (ms.length ? '<b>' + Math.round(p / ms.length * 100) + '%</b>' : '\u2014') + ' <span class="sub">' + p + ' present · ' + a + ' absent' + (l ? ' · ' + l + ' leave' : '') + '</span></td></tr>' : '') + '</tbody></table></div>' +
+      (subs.length ? '<div class="panel" style="padding:12px"><div class="row"><b>' + (isCt ? 'Marks' : 'Your subjects') + '</b><select aria-label="Exam" data-a="shexam">' + EXAMS.map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === e ? ' selected' : '') + '>' + x[0] + ' · 2026-27</option>'; }).join('') + '</select></div>' +
+        subs.map(function(x){ var v = rawMk(s, e, x); return '<div class="row"><span>' + esc(x) + '</span><b class="num">' + (v === undefined ? '<span class="sub">Not entered</span>' : v === 'AB' ? 'Absent' : v + ' / ' + o) + '</b></div>'; }).join('') + '</div>' : '') +
+      '<p class="sub">Fees, phone numbers and personal records are kept with the school office. To reach a parent, ask the office.</p>';
   }
 
   // ---------- me ----------
   function viewMe(){
-    var u = S.user, ct = myCT(), t = myTeach(), pme = paged('me', t);
-    return header('My account', esc(u.name) + ' · Teacher') + '<div class="body">' +
-      '<div class="rc"' + pme.anchor + '><div class="row"><span class="sub">Mobile</span><b class="num">' + fmtPhone(u.phone) + '</b></div><div class="row"><span class="sub">Class teacher of</span><b>' + (ct.length ? ct.map(uName).join(', ') : 'None') + '</b></div>' +
-        pme.items.map(function(x){ return '<div class="row" style="align-items:flex-start"><span class="sub">' + uName(x.c) + '</span><b style="text-align:right">' + esc(x.subs.join(', ')) + '</b></div>'; }).join('') + pme.pager + '</div>' +
-      '<div class="card"><div class="row"><p class="h" style="font-size:15px">Sync</p>' + pill(S.online ? 'Online' : 'Offline', S.online ? 'p-ok' : 'p-warn') + '</div><p class="sub">' + (S.queue.length ? S.queue.length + ' change' + (S.queue.length > 1 ? 's' : '') + ' waiting on this phone. ' : 'Everything is synced. ') + 'Last synced at ' + S.lastSync + '.</p>' +
-        '<p class="sub">The app works without internet. Attendance and marks are saved on the phone and sent when the connection is back.</p></div>' +
-      '<form class="card" id="pin-form" novalidate><p class="h" style="font-size:15px">Change PIN</p><div class="fields"><label class="field" for="pn-old">Current PIN<input id="pn-old" type="password" inputmode="numeric" maxlength="6"></label><label class="field" for="pn-new">New PIN<input id="pn-new" type="password" inputmode="numeric" maxlength="6"></label></div>' +
-        '<label class="field" for="pn-new2">New PIN again<input id="pn-new2" type="password" inputmode="numeric" maxlength="6"></label>' + (S.pinErr ? banner(S.pinErr, 'p-bad') : '') + '<button class="btn btn-block" type="submit">Change PIN</button></form>' +
-      '<button class="btn btn-block" data-a="logout">Log out</button></div>';
+    var u = S.user, ct = myCT(), t = myTeach(), sal = curSalary(u);
+    var slips = [9, 8, 7, 6].map(function(m){ return { m:m, on: '2026-' + p2(m + 2) + '-0' + (1 + u.id % 4) }; });
+    return '<div class="panel"><div class="row" style="justify-content:flex-start"><span class="avatar">' + esc(u.name.split(' ').map(function(w){ return w[0]; }).join('').slice(0,2)) + '</span><span><b>' + esc(u.name) + '</b><br><span class="sub">Teacher · ' + esc(SCHOOL) + '</span></span></div>' +
+      '<div class="tablewrap"><table><tbody><tr><td class="sub">Mobile</td><td class="r num"><b>' + u.phone.slice(0,4) + '-' + u.phone.slice(4) + '</b></td></tr><tr><td class="sub">Class teacher of</td><td class="r"><b>' + (ct.length ? ct.map(uName).join(', ') : 'None') + '</b></td></tr>' +
+        t.map(function(x){ return '<tr><td class="sub">' + uName(x.c) + '</td><td class="r">' + esc(x.subs.join(', ')) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' +
+      '<div class="panel"><div class="row"><h2>Sync</h2>' + (S.queue.length ? pill('Waiting to sync', 'p-warn') : S.online ? pill('All synced', 'p-ok') : pill('Offline', 'p-warn')) + '</div>' +
+        '<p class="sub">' + (S.queue.length ? S.queue.length + ' change' + (S.queue.length > 1 ? 's are' : ' is') + ' saved on this phone and will be sent when the internet is back. Keep the app open or open it again later.' : 'Everything you saved has reached the school.') + ' Last synced today, ' + S.lastSync + '.</p>' +
+        '<p class="sub">The app works without internet: attendance and marks are kept on the phone and sent on their own. Install it from Chrome: menu \u22ee \u2192 \u201cAdd to Home screen\u201d.</p></div>' +
+      '<form class="panel form" id="pin-form" novalidate><h2>Change PIN</h2><label class="field" for="pn-old">Current PIN<input id="pn-old" type="password" inputmode="numeric" maxlength="6"></label><label class="field" for="pn-new">New PIN<input id="pn-new" type="password" inputmode="numeric" maxlength="6"></label>' +
+        '<label class="field" for="pn-new2">New PIN again<input id="pn-new2" type="password" inputmode="numeric" maxlength="6"></label>' + (S.pinErr ? banner(S.pinErr, 'p-bad') : '') + '<button class="btn" type="submit">Change PIN</button><p class="sub">Forgot it? The school office can make a new PIN for you.</p></form>' +
+      '<div class="panel"><div class="row"><h2>My payslips</h2><span class="sub">A slip for every month your salary was paid</span></div>' +
+        slips.map(function(x){ return '<div class="row line"><span><b>' + MNL[x.m] + ' 2026</b><div class="sub">Paid ' + (+x.on.slice(8)) + ' ' + MNL[+x.on.slice(5,7) - 1] + '</div></span><span class="row" style="gap:8px"><b class="num">Rs ' + sal.toLocaleString('en-PK') + '</b><button class="btn btn-sm" data-a="slip" data-v="' + x.m + '">View</button></span></div>'; }).join('') + '</div>' +
+      '<button class="btn" data-a="logout">Sign out</button>';
   }
+  function slipHtml(m){ var u = S.user, sal = curSalary(u);
+    return '<div class="tablewrap"><table><tbody><tr><td class="sub">School</td><td class="r"><b>' + esc(SCHOOL) + '</b></td></tr><tr><td class="sub">Name</td><td class="r"><b>' + esc(u.name) + '</b></td></tr><tr><td class="sub">Month</td><td class="r">' + MNL[m] + ' 2026</td></tr>' +
+      '<tr><td class="sub">Salary</td><td class="r num">Rs ' + sal.toLocaleString('en-PK') + '</td></tr><tr><td class="sub">Paid</td><td class="r num"><b>Rs ' + sal.toLocaleString('en-PK') + '</b></td></tr></tbody></table></div><p class="sub">In the app this opens as a PDF you can save or share.</p>'; }
 
   // ---------- render ----------
   var tt;
   function toast(m){ S.toast = m; clearTimeout(tt); tt = setTimeout(function(){ S.toast = ''; var t = document.querySelector('.toast'); if (t) t.remove(); }, 3400); render(); }
   function render(){
     var app = document.getElementById('app');
-    if (!S.user){ app.innerHTML = viewLogin() + (S.toast ? '<div class="toast" role="status">' + S.toast + '</div>' : ''); return; }
-    var ae = document.activeElement, fid = ae && ae.id === 'stu-q' ? ae.id : null;
-    app.innerHTML = ({ home:viewHome, att:viewAtt, marks:viewMarks, stu:viewStu, me:viewMe })[S.tab]() + tabs() +
-      (S.sheet ? '<div class="overlay" data-a="sclose"><div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(S.sheet.title) + '" data-stop="1"><div class="row"><p class="h">' + S.sheet.title + '</p><button class="btn btn-sm" data-a="sclose">Close</button></div>' + S.sheet.html + '</div></div>' : '') +
+    var ae = document.activeElement, fid = ae && (ae.id === 'stu-q' || ae.classList.contains('mark')) ? ae.id : null;
+    var body = !S.user ? viewLogin() : header() + '<div class="body">' + ({ home:viewHome, att:viewAtt, month:viewMonth, marks:viewMarks, stu:viewStu, me:viewMe })[S.tab]() + '</div>' + tabs();
+    app.innerHTML = body +
+      (S.sheet ? '<div class="overlay" data-a="sclose"><div class="modal" role="dialog" aria-modal="true" aria-label="' + esc(S.sheet.title) + '" data-stop="1"><div class="row"><h3>' + esc(S.sheet.title) + '</h3><button class="btn btn-sm" data-a="sclose">Close</button></div>' + S.sheet.html() + '</div></div>' : '') +
       (S.toast ? '<div class="toast" role="status">' + S.toast + '</div>' : '');
-    if (fid){ var f = document.getElementById(fid); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+    if (fid){ var f = document.getElementById(fid); if (f){ f.focus(); var n = f.value.length; try { f.setSelectionRange(n, n); } catch(e){} } }
   }
   function flush(){
-    var n = S.queue.length, alerts = 0;
-    S.queue.forEach(function(q){ if (q.type === 'att'){ S.att[q.k].synced = true; alerts += q.alerts; } });
-    S.queue = []; S.lastSync = nowTime();
-    return n ? 'Back online. Synced ' + n + ' change' + (n > 1 ? 's' : '') + (alerts ? ' and sent ' + alerts + ' absence alert' + (alerts > 1 ? 's' : '') : '') + '.' : 'Back online.';
+    var n = S.queue.length;
+    S.queue.forEach(function(q){ if (q.type === 'att' && S.att[q.k]) S.att[q.k].synced = true; });
+    S.queue = []; S.lastSync = nowTime(); if (S.attState === 'queued') S.attState = 'saved'; if (S.mkState === 'queued') S.mkState = 'saved';
+    return n ? 'Back online. Sent ' + n + ' change' + (n > 1 ? 's' : '') + ' to the school.' : 'Back online.';
   }
+  function byId(v){ return students.filter(function(x){ return x.id === +v; })[0]; }
 
   document.addEventListener('click', function(e){
     var el = e.target.closest('[data-a]'); if (!el) return;
     if (el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
     if (el.classList.contains('overlay') && e.target.closest('[data-stop]')) return;
     var a = el.dataset.a, v = el.dataset.v;
-    if (a === 'fill'){ var u = staffById(v); S.lgPhone = fmtPhone(u.phone); S.lgPin = u.pin; S.lgErr = ''; render(); }
-    else if (a === 'tab'){ S.tab = v; S.sheet = null; S.mkErr = ''; render(); document.getElementById('app').scrollIntoView({ block:'start' }); }
-    else if (a === 'net'){ S.online = !S.online; toast(S.online ? flush() : 'Offline. You can keep working; changes save on this phone.'); }
+    if (a === 'fill'){ var u = staffById(v); S.lgPhone = u.phone.slice(0,4) + '-' + u.phone.slice(4); S.lgPin = u.pin; S.lgErr = ''; render(); window.scrollTo(0, 0); }
+    else if (a === 'tab'){ S.tab = v; S.sheet = null; S.mkErr = ''; S.mkOpen = null; S.attState = ''; S.mkState = ''; if (v === 'home' || v === 'att') S.attDate = TODAY; render(); window.scrollTo(0, 0); }
+    else if (a === 'net'){ S.online = !S.online; toast(S.online ? flush() : 'Offline. You can keep working; changes are kept on this phone.'); }
     else if (a === 'logout'){ S.user = null; S.tab = 'home'; S.lgPin = ''; S.sheet = null; render(); }
-    else if (a === 'goatt'){ S.attU = v; S.attView = 'today'; S.tab = 'att'; render(); }
-    else if (a === 'gomk'){ S.mkKey = v; S.tab = 'marks'; S.mkErr = ''; render(); }
-    else if (a === 'attu'){ S.attU = v; render(); }
-    else if (a === 'attv'){ S.attView = v; render(); }
-    else if (a === 'mark'){ draftFor(S.attU)[v] = el.dataset.s; render(); }
-    else if (a === 'allp'){ var d = draftFor(S.attU); Object.keys(d).forEach(function(id){ d[id] = 'P'; }); render(); }
-    else if (a === 'attsave'){
-      var k = S.attU, dr = draftFor(k), was = S.att[k], abs = Object.keys(dr).filter(function(id){ return dr[id] === 'A' && (!was || was.marks[id] !== 'A'); }).length;
-      S.att[k] = { marks: Object.assign({}, dr), time: nowTime(), synced: S.online };
-      if (!S.online){ S.queue = S.queue.filter(function(q){ return !(q.type === 'att' && q.k === k); }); S.queue.push({ type:'att', k:k, alerts:abs }); }
-      toast(S.online ? 'Attendance saved for ' + uName(k) + '.' + (abs ? ' Absence alert sent to ' + abs + ' parent' + (abs > 1 ? 's' : '') + ' on WhatsApp.' : '') : 'Saved on this phone. It syncs' + (abs ? ' and sends ' + abs + ' absence alert' + (abs > 1 ? 's' : '') : '') + ' when you’re back online.');
-    }
-    else if (a === 'stu'){ var s = students.filter(function(x){ return x.id === +v; })[0]; S.sheet = { title:'Student details', html: stuSheet(s) }; render(); }
-    else if (a === 'sclose'){ S.sheet = null; render(); }
-    else if (a === 'pg'){ var pgk = el.dataset.k; S.pg[pgk] = +v; render(); var pa0 = Array.prototype.slice.call(document.querySelectorAll('[data-pgk]')).filter(function(n){ return n.getAttribute('data-pgk') === pgk; })[0]; if (pa0) pa0.scrollIntoView({ block:'start' }); }
-    else if (a === 'stupg'){ S.stuPg = +v; render(); var c = document.getElementById('stu-count'); if (c) c.scrollIntoView({ block:'start' }); }
+    else if (a === 'goatt'){ S.attDate = TODAY; S.tab = 'att'; S.attState = ''; render(); window.scrollTo(0, 0); }
+    else if (a === 'attu'){ S.attU = v; S.attState = ''; render(); }
+    else if (a === 'tap'){ var key = S.attU + '@' + (S.attDate || TODAY), d = S.attDraft[key], s = byId(v);
+      if (savedOn(S.attU, S.attDate || TODAY)){ S.ask = { id: s.id }; S.sheet = { title: s.name, html: function(){ return choiceHtml(s); } }; render(); return; }
+      d[s.id] = NEXT[d[s.id] || 'P']; if (d[s.id] !== 'P') delete S.lateDraft[key][s.id]; S.attState = ''; render(); }
+    else if (a === 'whydone'){ var key2 = S.attU + '@' + (S.attDate || TODAY), w = S.ask.why || (function(){ var c = document.querySelector('input[name="why"]:checked'); return c ? c.value : 'present'; })(), tm = document.getElementById('why-t');
+      if (w === 'late' && !(tm && /^\d{2}:\d{2}$/.test(tm.value))) return;
+      S.attDraft[key2][v] = w === 'late' || w === 'present' ? 'P' : w; if (w === 'late') S.lateDraft[key2][v] = tm.value; else delete S.lateDraft[key2][v];
+      S.sheet = null; S.ask = null; S.attState = ''; render(); }
+    else if (a === 'allp'){ var dd = S.attDraft[S.attU + '@' + (S.attDate || TODAY)]; Object.keys(dd).forEach(function(id){ dd[id] = 'P'; }); render(); }
+    else if (a === 'attsave'){ var k = S.attU, kk = k + '@' + TODAY, dr = S.attDraft[kk];
+      S.att[k] = { marks: Object.assign({}, dr), late: Object.assign({}, S.lateDraft[kk]), by: S.user.name, time: nowTime(), synced: S.online };
+      if (!S.online){ S.queue = S.queue.filter(function(q){ return !(q.type === 'att' && q.k === k); }); S.queue.push({ type:'att', k:k }); }
+      S.attState = S.online ? 'saved' : 'queued'; render(); }
+    else if (a === 'mkopen'){ S.mkOpen = v; S.mkErr = ''; S.mkState = ''; render(); window.scrollTo(0, 0); }
+    else if (a === 'mkback'){ S.mkOpen = null; S.mkErr = ''; S.mkState = ''; render(); window.scrollTo(0, 0); }
+    else if (a === 'stu'){ var st = byId(v), sk = el.dataset.k; S.sheetExam = null; S.sheet = { title:'Student details', html: function(){ return stuSheet(st, sk); } }; render(); }
+    else if (a === 'slip'){ var sm = +v; S.sheet = { title:'Payslip · ' + MNL[sm] + ' 2026', html: function(){ return slipHtml(sm); } }; render(); }
+    else if (a === 'sclose'){ S.sheet = null; S.ask = null; render(); }
   });
   document.addEventListener('change', function(e){
     var el = e.target, a = el.dataset.a; if (!a) return;
     if (el.tagName === 'SELECT') el.blur();
     if (a === 'mkexam'){ S.mkExam = el.value; S.mkErr = ''; render(); }
-    else if (a === 'mkkey'){ S.mkKey = el.value; S.mkErr = ''; render(); }
-    else if (a === 'stuu'){ S.stuU = el.value; S.stuPg = 1; render(); }
+    else if (a === 'stuu'){ S.stuU = el.value; render(); }
+    else if (a === 'shexam'){ S.sheetExam = el.value; render(); }
+    else if (a === 'attdate'){ S.attDate = el.value && el.value <= TODAY ? el.value : TODAY; S.attState = ''; render(); }
+    else if (a === 'why'){ var t = document.getElementById('why-t'); if (t) S.ask.time = t.value; S.ask.why = el.value; render(); }
   });
   document.addEventListener('input', function(e){
     var el = e.target;
-    if (el.dataset.a === 'q'){ S.q = el.value; S.stuPg = 1; render(); return; }
-    if (el.classList.contains('mark')){ S.mkDraft[mkDKey(el.dataset.sid, S.mkExam)] = el.value.trim(); var o = OUT(S.mkExam), n = el.value === '' ? 0 : Number(el.value); el.style.borderColor = el.value !== '' && (!(n >= 0 && n <= o) || n % 1) ? 'var(--bad)' : ''; }
+    if (el.dataset.a === 'q'){ S.q = el.value; render(); return; }
+    if (el.classList.contains('mark')){ S.mkDraft[S.mkOpen + ':' + S.mkExam + ':' + el.dataset.sid] = el.value; S.mkState = ''; var o = OUT(S.mkExam), t = el.value.trim().toUpperCase(), row = el.closest('.reg-row');
+      row.classList.toggle('m-L', t === 'AB'); row.classList.toggle('m-A', t !== '' && t !== 'AB' && !(+t >= 0 && +t <= o)); }
   });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && S.sheet){ S.sheet = null; render(); } });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && S.sheet){ S.sheet = null; S.ask = null; render(); } });
   document.addEventListener('submit', function(e){
     e.preventDefault(); var f = e.target;
     if (f.id === 'login-form'){
       var ph = document.getElementById('lg-phone').value.replace(/\D/g, ''), pin = document.getElementById('lg-pin').value.trim();
       S.lgPhone = document.getElementById('lg-phone').value; S.lgPin = pin;
       var t = teachers().filter(function(u){ return u.phone === ph; })[0], w = WEB_ONLY.filter(function(u){ return u.phone === ph; })[0];
-      S.lgErr = ph.length !== 11 ? 'Enter your 11-digit mobile number.' : w ? 'This app is for teachers. ' + esc(first(w.name)) + ', please sign in on the web dashboard as the ' + w.title + '.' : !t ? 'This number is not registered. Ask the school office to add you.' : !/^\d{6}$/.test(pin) ? 'Enter your 6-digit PIN.' : pin !== t.pin ? 'Wrong PIN. Try again or ask the office to reset it.' : '';
+      S.lgErr = ph.length !== 11 ? 'Enter your 11-digit mobile number.' : !/^\d{6}$/.test(pin) ? 'Enter your 6-digit PIN.' : w ? 'This app is for teachers. The owner and office sign in on the web dashboard.' : !t ? 'This number is not registered. Ask the school office to make your login.' : pin !== t.pin ? 'Wrong PIN. Try again, or ask the office for a new PIN.' : '';
       if (S.lgErr){ render(); return; }
-      S.user = t; S.tab = 'home'; S.lgErr = ''; S.attU = null; S.mkKey = null; S.stuU = 'all'; S.q = ''; S.stuPg = 1; S.attDraft = {}; render(); toast('Welcome, ' + esc(first(t.name)) + '.');
+      S.user = t; S.tab = 'home'; S.lgErr = ''; S.attU = null; S.attDate = TODAY; S.mkOpen = null; S.stuU = 'all'; S.q = ''; S.attDraft = {}; S.lateDraft = {}; render(); window.scrollTo(0, 0);
       return;
     }
     if (f.id === 'mk-form'){
-      var e0 = S.mkExam, o = OUT(e0), x = S.mkKey.split('::')[1], ch = 0, vals = [], badRows = [];
-      Array.prototype.slice.call(f.querySelectorAll('.mark')).forEach(function(inp){ S.mkDraft[mkDKey(inp.dataset.sid, e0)] = inp.value.trim(); });
-      stuIn(S.mkKey.split('::')[0]).forEach(function(s, i){ var raw = mkVal(s, e0, x).trim();
-        if (!mkOk(raw, o)){ badRows.push(i + 1); return; } vals.push([s.id, raw === '' ? null : Number(raw)]); });
-      if (badRows.length){ S.mkErr = badRows.length + ' mark' + (badRows.length > 1 ? 's are' : ' is') + ' wrong (row ' + badRows.join(', ') + '). Use whole numbers from 0 to ' + o + '.'; render(); return; }
-      Object.keys(S.mkDraft).forEach(function(dk){ if (dk.indexOf(S.mkKey + ':' + e0 + ':') === 0) delete S.mkDraft[dk]; });
-      vals.forEach(function(p){ var s = students.filter(function(y){ return y.id === +p[0]; })[0], cur = mk(s, e0, x); if (cur !== p[1]){ ch++; if (p[1] === null) delete s.marks[e0][x]; else s.marks[e0][x] = p[1]; } });
-      S.mkErr = '';
-      if (ch && !S.online) S.queue.push({ type:'marks', key:S.mkKey });
-      toast(!ch ? 'No changes to save.' : S.online ? 'Saved ' + ch + ' mark' + (ch > 1 ? 's' : '') + '. The owner sees them on the dashboard.' : 'Saved ' + ch + ' mark' + (ch > 1 ? 's' : '') + ' on this phone. They sync when you’re online.');
+      var e0 = S.mkExam, o = OUT(e0), k = S.mkOpen.split('::')[0], x = S.mkOpen.split('::')[1], bad = [], vals = [];
+      stuIn(k).forEach(function(s, i){ var dk = S.mkOpen + ':' + e0 + ':' + s.id, raw = (S.mkDraft[dk] !== undefined ? S.mkDraft[dk] : rawMk(s, e0, x) === undefined ? '' : String(rawMk(s, e0, x))).trim().toUpperCase();
+        if (raw !== '' && raw !== 'AB' && !(+raw >= 0 && +raw <= o)){ bad.push(i + 1); return; } vals.push([s, raw === '' ? undefined : raw === 'AB' ? 'AB' : +raw]); });
+      if (bad.length){ S.mkErr = bad.length + ' mark' + (bad.length > 1 ? 's are' : ' is') + ' wrong (row ' + bad.join(', ') + '). Use a number from 0 to ' + o + ', or AB.'; render(); return; }
+      vals.forEach(function(p){ var s = p[0]; if (!s.marks[e0]) s.marks[e0] = {}; if (p[1] === undefined) delete s.marks[e0][x]; else s.marks[e0][x] = p[1]; });
+      Object.keys(S.mkDraft).forEach(function(dk){ if (dk.indexOf(S.mkOpen + ':' + e0 + ':') === 0) delete S.mkDraft[dk]; });
+      if (!S.online && !S.queue.some(function(q){ return q.type === 'marks' && q.key === S.mkOpen + ':' + e0; })) S.queue.push({ type:'marks', key: S.mkOpen + ':' + e0 });
+      S.mkErr = ''; S.mkState = S.online ? 'saved' : 'queued'; render();
       return;
     }
     if (f.id === 'pin-form'){
       var po = document.getElementById('pn-old').value, pn = document.getElementById('pn-new').value, pn2 = document.getElementById('pn-new2').value;
-      S.pinErr = po !== S.user.pin ? 'Current PIN is wrong.' : !/^\d{6}$/.test(pn) ? 'The new PIN must be 6 digits.' : pn === po ? 'Choose a PIN different from the current one.' : pn !== pn2 ? 'The two new PINs don’t match.' : '';
+      S.pinErr = !/^\d{6}$/.test(po) ? 'Enter your current 6-digit PIN.' : !/^\d{6}$/.test(pn) ? 'The new PIN must be 6 digits.' : pn !== pn2 ? 'The two new PINs are not the same.' : pn === po ? 'The new PIN is the same as the current one.' :
+        (/^(\d)\1{5}$/.test(pn) || '0123456789'.indexOf(pn) >= 0 || '9876543210'.indexOf(pn) >= 0) ? 'Choose a PIN that is harder to guess than ' + pn + '.' : !S.online ? 'Changing the PIN needs internet.' : po !== S.user.pin ? 'The current PIN is wrong.' : '';
       if (S.pinErr){ render(); return; }
-      S.user.pin = pn; render(); toast('PIN changed. Use it next time you sign in.');
+      S.user.pin = pn; render(); toast('PIN changed. Use the new PIN next time you sign in.');
     }
   });
   render();
