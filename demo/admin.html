@@ -116,6 +116,11 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .modal h3{margin:0;font-family:var(--display);font-size:18px}
 .form{display:flex;flex-direction:column;gap:12px}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+/* an exam in Settings: name, out of, session, three dates and its buttons on one line (wraps on a phone) */
+.exam-row{grid-template-columns:minmax(130px,1.4fr) 80px 90px repeat(3,minmax(130px,1fr)) 215px;align-items:end}
+.exam-row .exam-acts{display:flex;gap:6px;white-space:nowrap;justify-content:flex-end}
+@media (max-width:1100px){.exam-row{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+
 .banner{border-radius:10px;padding:10px 12px;font-size:13px}
 .chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
 .chk label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:7px;color:var(--ink);font-weight:500}
@@ -1117,9 +1122,9 @@ button,select,input{font:inherit;color:inherit}
       '<p class="sub">Exams of the session, in order. Each subject is marked out of the number given. The dates are optional: teachers enter marks from the first day of the exam until the last day for marks; after that only the owner and the admin can change marks. Under \u201cClass-wise\u201d, a class can skip an exam, or have its own marks and dates.</p>' +
       EXAMS.map(function(x, i){ var d = EXD[x[0]] || (EXD[x[0]] = { per:{} }), ro = own ? '' : ' readonly', np = Object.keys(d.per || {}).length;
         var din = function(cls, id, v, lbl){ return '<label class="field" for="' + id + '">' + lbl + '<input id="' + id + '" class="' + cls + '" type="date" value="' + (v || '') + '"' + ro + '></label>'; };
-        return '<div><div class="fields"><label class="field" for="ex-n' + i + '">Exam<input id="ex-n' + i + '" class="ex-name" value="' + esc(x[0]) + '"' + (own ? '' : ' readonly') + '></label><label class="field" for="ex-o' + i + '">Out of<input id="ex-o' + i + '" class="ex-out" type="number" min="1" value="' + x[1] + '"' + (own ? '' : ' readonly') + '></label><label class="field" for="ex-s' + i + '">Session<input id="ex-s' + i + '" value="2026-27" readonly></label>' +
+        return '<div><div class="fields exam-row"><label class="field" for="ex-n' + i + '">Exam<input id="ex-n' + i + '" class="ex-name" value="' + esc(x[0]) + '"' + (own ? '' : ' readonly') + '></label><label class="field" for="ex-o' + i + '">Out of<input id="ex-o' + i + '" class="ex-out" type="number" min="1" value="' + x[1] + '"' + (own ? '' : ' readonly') + '></label><label class="field" for="ex-s' + i + '">Session<input id="ex-s' + i + '" value="2026-27" readonly></label>' +
         din('ex-from', 'ex-f' + i, d.from, 'First day') + din('ex-to', 'ex-t' + i, d.to, 'Last day') + din('ex-by', 'ex-b' + i, d.by, 'Marks entry until') +
-        '<div class="field">&nbsp;<span class="row" style="gap:6px"><button type="button" class="btn btn-sm" data-a="experopen" data-v="' + i + '" aria-expanded="false">Class-wise' + (np ? ' (' + np + ' differ)' : '') + '</button>' +
+        '<div class="field">&nbsp;<span class="exam-acts"><button type="button" class="btn btn-sm" data-a="experopen" data-v="' + i + '" aria-expanded="false">Class-wise' + (np ? ' (' + np + ' differ)' : '') + '</button>' +
         (own ? '<button type="button" class="btn btn-sm" data-a="exrem" data-v="' + i + '"' + (students.some(function(s){ return pctOf(s, x[0]) !== null; }) ? ' disabled title="This exam has marks"' : '') + '>Remove</button>' : '') + '</span></div></div>' +
         '<div class="tablewrap" id="exper' + i + '" hidden style="margin:4px 0 14px"><table><thead><tr><th>Class</th><th>Has ' + esc(x[0]) + '</th><th class="r">Out of</th><th>First day</th><th>Last day</th><th>Marks entry until</th></tr></thead><tbody>' +
           classes.map(function(c){ var p = (d.per || {})[c] || {}, dis = (p.off ? ' disabled' : '') + ro, at = ' data-e="' + i + '" data-c="' + esc(c) + '"';
