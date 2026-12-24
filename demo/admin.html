@@ -1072,11 +1072,29 @@ button,select,input{font:inherit;color:inherit}
       '<div class="fields">' + F('sc-reg', 'Registration no. (optional)', d.reg, 'From the Directorate of Private Institutions', ' maxlength="30"') + F('sc-bank', 'Bank account for fee challans', d.bank, 'Bank, branch · account number', ' maxlength="80"') + '</div>' +
       err(e) + '<p class="sub">In this demo the changes last until the page is reloaded. The teacher app takes the school name from its own link.</p>' +
       '<div class="row" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">Save school profile</button></div></form>'; }
+  var WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var OFFDAYS = { st: [6, 0], sf: [6, 0] };
+  function offRow(k, label){ var v = (S.offDraft || OFFDAYS)[k], own = S.user && S.user.role === 'owner';
+    return '<div class="field">' + label + '<div style="display:flex;flex-wrap:wrap;gap:6px">' + [1,2,3,4,5,6,0].map(function(d){ var on = v.indexOf(d) >= 0; return '<button type="button" class="btn btn-sm" data-a="offday" data-k="' + k + '" data-v="' + d + '" aria-pressed="' + on + '"' + (own ? '' : ' disabled') + '>' + (on ? '\u2713 ' : '') + WEEKDAYS[d] + '</button>'; }).join('') + '</div></div>'; }
+  function holidaysHtml(){ var own = S.user && S.user.role === 'owner';
+    return '<div class="panel form"><div class="row"><h2>Weekly holidays</h2><span class="sub">Days the school is off every week</span></div>' +
+      '<p class="sub">On these days no attendance register is taken, and a register on such a day does not count anywhere: attendance %, absents, leaves or the payroll. If the fee due day falls on one, the late fine waits for the next working day. For a one-off holiday or a vacation, use \u201cMark school closed\u201d on the Announcements or Attendance page.</p>' +
+      offRow('st', 'Students') + offRow('sf', 'Staff') +
+      (own ? '<div class="row" style="justify-content:flex-end"><button class="btn" data-a="offundo">Undo changes</button><button class="btn btn-primary" data-a="offsave">Save weekly holidays</button></div>' : '<p class="sub">Only the owner can change the weekly holidays.</p>') + '</div>'; }
+  function examsSetHtml(){ var own = S.user && S.user.role === 'owner';
+    return '<div class="panel form"><div class="row"><h2>Exams and pass mark</h2><span class="sub">Used for marks, results and result cards</span></div>' +
+      '<p class="sub">Exams of the session, in order. Each subject is marked out of the number given.</p>' +
+      EXAMS.map(function(x, i){ return '<div class="fields"><label class="field" for="ex-n' + i + '">Exam<input id="ex-n' + i + '" class="ex-name" value="' + esc(x[0]) + '"' + (own ? '' : ' readonly') + '></label><label class="field" for="ex-o' + i + '">Out of<input id="ex-o' + i + '" class="ex-out" type="number" min="1" value="' + x[1] + '"' + (own ? '' : ' readonly') + '></label><label class="field" for="ex-s' + i + '">Session<input id="ex-s' + i + '" value="2026-27" readonly></label>' +
+        (own ? '<div class="field">&nbsp;<button type="button" class="btn btn-sm" data-a="exrem" data-v="' + i + '"' + (students.some(function(s){ return pctOf(s, x[0]) !== null; }) ? ' disabled title="This exam has marks"' : '') + '>Remove</button></div>' : '') + '</div>'; }).join('') +
+      (own ? '<div class="row"><button class="btn" data-a="exadd">Add exam</button></div>' : '') +
+      '<div class="fields"><label class="field" for="ex-pass">Pass mark in every subject (%)<input id="ex-pass" type="number" min="1" max="100" value="' + PASS + '"' + (own ? '' : ' readonly') + '></label></div>' +
+      (own ? '<div class="row" style="justify-content:flex-end"><button class="btn" data-a="exundo">Undo changes</button><button class="btn btn-primary" data-a="exsave">Save exams</button></div>' : '') + '</div>'; }
   VIEWS.settings = function(){
-    return schoolFormHtml(S.schErr) + backupHtml() + '<div class="panel"><div class="row"><h2>Hide amounts</h2>' + (S.hideMoney ? pill('Hidden', 'p-warn') : pill('Showing', 'p-ok')) + '</div>' +
+    var own = S.user && S.user.role === 'owner';
+    return (own ? '<div class="panel"><div class="row"><h2>Hide amounts</h2>' + (S.hideMoney ? pill('Hidden', 'p-warn') : pill('Showing', 'p-ok')) + '</div>' +
       '<p class="sub">Like a banking app: hides profit, income, expenses, fees and salaries on the Dashboard, Daily collection, Students, Matric batch, Fees, Expenses, Finance and Staff pages, and in the concession list below, for when a parent or staff member is sitting with you. Only for your login, on this device. The accountant still sees fees.</p>' +
-      '<div class="seg" role="group" aria-label="Amounts">' + [['0', EYE + ' Show amounts'], ['1', EYE_OFF + ' Hide amounts']].map(function(x){ return '<button class="eye" data-a="eye" data-v="' + x[0] + '" aria-pressed="' + (S.hideMoney === (x[0] === '1')) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
-      '<div class="panel"><div class="row"><h2>Fee rules and discounts</h2></div>' + feeSetHtml(S.fsErr, true) + '</div>';
+      '<div class="seg" role="group" aria-label="Amounts">' + [['0', EYE + ' Show amounts'], ['1', EYE_OFF + ' Hide amounts']].map(function(x){ return '<button class="eye" data-a="eye" data-v="' + x[0] + '" aria-pressed="' + (S.hideMoney === (x[0] === '1')) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' : '') + backupHtml() + schoolFormHtml(S.schErr) +
+      '<div class="panel"><div class="row"><h2>Fee rules and discounts</h2></div>' + feeSetHtml(S.fsErr, true) + '</div>' + holidaysHtml() + examsSetHtml();
   };
   function feeSetHtml(e, inPage){
     var withC = students.filter(function(s){ return concOf(s); });
@@ -1101,10 +1119,12 @@ button,select,input{font:inherit;color:inherit}
     return { moved: mv, held: hb }; }
   // classes still to promote, top to bottom
   function proLeft(){ return classes.slice().reverse().filter(function(c){ return !PROMO[c]; }); }
-  function proPct(s){ var p = pctOf(s, 'Final'); return p === null ? pctOf(s, 'Mid-term') : p; }
-  function proHeld(s){ var h = S.proHeld[s.id]; return h != null ? h : (proPct(s) !== null && proPct(s) < .5); }
+  // decided by one exam of the session (the latest with marks, as in the app); pass mark 40%
+  function proExam(){ if (!S.proExam){ var e = EXAMS.slice().reverse().filter(function(x){ return students.some(function(s){ return pctOf(s, x[0]) !== null; }); })[0]; S.proExam = e ? e[0] : EXAMS[0][0]; } return S.proExam; }
+  function proPct(s){ return pctOf(s, proExam()); }
+  function proHeld(s){ var h = S.proHeld[s.id]; return h != null ? h : (proPct(s) !== null && proPct(s) * 100 < PASS); }
   VIEWS.matric = function(){
-    var Y = S.matYear || 2026, adm = isAdm(), all = students.concat(alumni).filter(function(s){ return matBatch(s) === Y; });
+    var Y = S.matYear || NEXT_BATCH, adm = isAdm(), all = students.concat(alumni).filter(function(s){ return matBatch(s) === Y; });
     var fAd = S.matAd || 'all', fRes = S.matRes || 'all', fSh = S.matSh || 'all', fDue = S.matDue || 'all';
     var keep = function(s){ var m = s.matric || {}, q = matPct(s), o = owed(s);
       return (fAd === 'all' || (fAd === 'given') === !!m.admit) &&
@@ -1115,9 +1135,9 @@ button,select,input{font:inherit;color:inherit}
     var res = all.filter(function(s){ return matPct(s) !== null; }), pass = res.filter(function(s){ return matPct(s) >= .33; }), a1 = res.filter(function(s){ return matPct(s) >= .8; }).length;
     var out = all.filter(function(s){ return s.status; }), sheets = res.filter(function(s){ return s.matric.sheet; }).length, dueS = all.filter(function(s){ return owed(s) > 0; }), dueAmt = dueS.reduce(function(x, s){ return x + owed(s); }, 0);
     var waitSheet = res.filter(function(s){ return !s.matric.sheet; }).length, waitAdmit = all.filter(function(s){ return !(s.matric && s.matric.admit); }).length;
-    var batches = [[2026, 'Matric 2026 (passed out)'], [NEXT_BATCH, 'Matric ' + NEXT_BATCH + (out.length && Y === NEXT_BATCH ? ' (passed out)' : ' (in Class 10 now)')]];
+    var batches = [[NEXT_BATCH, 'Matric ' + NEXT_BATCH + (out.length && Y === NEXT_BATCH ? ' (passed out)' : ' (in Class 10)')], [2026, 'Matric 2026']];
     var grades = ['A-1','A','B','C','D','E','Fail'].map(function(g){ return [g, res.filter(function(s){ return matGrade(matPct(s)) === g; }).length]; }).filter(function(g){ return g[1]; });
-    return '<div class="toolbar"><div class="field">Batch<div class="seg" role="group" aria-label="Batch">' + batches.map(function(b){ return '<button data-a="matyear" data-v="' + b[0] + '" aria-pressed="' + (Y === b[0]) + '">' + b[1] + '</button>'; }).join('') + '</div></div></div>' +
+    return '<div class="toolbar">' + sel('f-maty','matyearsel', batches, Y, 'Batch') + '<span class="sub">Board total: ' + MATRIC_TOTAL + '</span></div>' +
       '<div class="kpis">' + kpi('Students', all.length, out.length ? out.length + ' passed out' + (all.length - out.length ? ', ' + (all.length - out.length) + ' in Class 10' : '') : 'In Class 10, exams in March ' + Y) +
         kpi('Board results', res.length ? Math.round(pass.length / res.length * 100) + '% passed' : 'Not out yet', res.length ? res.length + ' of ' + all.length + ' entered · ' + a1 + ' A-1' : 'Enter them when the board announces', res.length ? 'ok' : null) +
         kpi('Marksheets handed over', sheets + ' / ' + res.length, waitSheet ? waitSheet + ' still to collect' : res.length ? 'All handed over' : 'After the result') +
@@ -1133,16 +1153,24 @@ button,select,input{font:inherit;color:inherit}
         (waitAdmit ? '<button class="btn" data-a="mnotify" data-v="admit">Admit cards arrived (' + waitAdmit + ')</button>' : '') +
         (waitSheet ? '<button class="btn btn-primary" data-a="mnotify" data-v="sheet">Marksheets arrived (' + waitSheet + ')</button>' : '') + '</div>' +
       table('mat', [
-        {k:'n',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<b>' + esc(s.name) + '</b><div class="sub">' + esc(s.father) + '</div>'; }},
+        {k:'n',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<button class="linkish" data-a="profile" data-v="' + s.id + '">' + esc(s.name) + '</button><div class="sub">' + esc(s.father) + ' \u00b7 roll no ' + rollNo(s) + '</div>'; }},
         {k:'st',label:'Status',v:function(s){ return s.status ? 1 : 0; },h:function(s){ return s.status ? pill('Passed out', 'p-info') : pill(sName(s), 'p-ok'); }},
-        {k:'roll',label:'Board roll no.',v:function(s){ return (s.matric && s.matric.roll) || ''; },h:function(s){ return s.matric && s.matric.roll ? '<span class="num">' + esc(s.matric.roll) + '</span>' : '<span class="sub">—</span>'; }},
+        {k:'roll',label:'Roll no.',v:function(s){ return (s.matric && s.matric.roll) || ''; },h:function(s){ return s.matric && s.matric.roll ? '<span class="num">' + esc(s.matric.roll) + '</span>' : '<span class="sub">—</span>'; }},
         {k:'ad',label:'Admit card',v:function(s){ return s.matric && s.matric.admit ? 1 : 0; },h:function(s){ return s.matric && s.matric.admit ? pill('Given ' + dLong(s.matric.admit).replace(/ \d{4}$/, ''), 'p-ok') : '<button class="btn btn-sm" data-a="madmit" data-v="' + s.id + '">Mark given</button>'; }},
-        {k:'r',label:'Board result',r:1,v:function(s){ var q = matPct(s); return q === null ? -1 : q; },h:function(s){ var q = matPct(s); return q === null ? '<button class="btn btn-sm" data-a="mres" data-v="' + s.id + '">Enter result</button>' : '<button class="btn btn-sm" data-a="mres" data-v="' + s.id + '" title="Edit result"><span class="num">' + s.matric.result.marks + ' / ' + MATRIC_TOTAL + '</span></button> ' + pill(matGrade(q), q < .33 ? 'p-bad' : q >= .7 ? 'p-ok' : 'p-info'); }},
+        {k:'r',label:'Board result',r:1,v:function(s){ var q = matPct(s); return q === null ? -1 : q; },h:function(s){ var q = matPct(s); return q === null ? '<button class="btn btn-sm" data-a="mres" data-v="' + s.id + '">Enter result</button>' : '<button class="btn btn-sm" data-a="mres" data-v="' + s.id + '" title="Edit result"><span class="num">' + s.matric.result.marks + ' / ' + MATRIC_TOTAL + '</span></button>'; }},
+        {k:'gr',label:'Grade',v:function(s){ var q = matPct(s); return q === null ? '' : matGrade(q); },h:function(s){ var q = matPct(s); return q === null ? '<span class="sub">\u2014</span>' : pill(matGrade(q), q < .33 ? 'p-bad' : q >= .7 ? 'p-ok' : 'p-info'); }},
         {k:'ms',label:'Marksheet',v:function(s){ return s.matric && s.matric.sheet ? 2 : matPct(s) !== null ? 1 : 0; },h:function(s){ return s.matric && s.matric.sheet ? pill('Given ' + dLong(s.matric.sheet).replace(/ \d{4}$/, ''), 'p-ok') : matPct(s) !== null ? '<button class="btn btn-sm btn-primary" data-a="msheet" data-v="' + s.id + '">Hand over</button>' : '<span class="sub">After the result</span>'; }},
-        {k:'slc',label:'Certificate',v:function(s){ return s.slcNo || ''; },h:function(s){ return !s.status ? '<span class="sub">After passing out</span>' : s.slcNo ? '<button class="btn btn-sm" data-a="slcview" data-v="' + s.id + '">' + esc(s.slcNo) + '</button>' : '<button class="btn btn-sm" data-a="slcissue" data-v="' + s.id + '">Issue</button>'; }},
-        {k:'due',label:'Dues',r:1,v:function(s){ return owed(s); },h:function(s){ var o = owed(s); return !o ? pill('Clear', 'p-ok') : (adm ? pill('Due', 'p-warn') : '<b style="color:var(--warn)">' + mnf(o) + '</b>') + (canSee('fees') || canSee('collection') ? ' <button class="btn btn-sm" data-a="collectfor" data-v="' + s.id + '">Collect</button>' : ''); }}
+        {k:'docs',label:'Documents',v:function(s){ return matDocs(s); },h:function(s){ return '<button class="btn btn-sm" data-a="mdocs" data-v="' + s.id + '">Documents \u00b7 ' + matDocs(s) + '/5</button>'; }},
+        {k:'orig',label:'Original certificate',v:function(s){ var o = s.matric && s.matric.orig; return o && o.given ? 'Handed over' : o && o.came ? 'At school' : ''; },h:function(s){ var o = s.matric && s.matric.orig; return o && o.given ? pill('Handed over', 'p-ok') : o && o.came ? pill('At school', 'p-warn') : '<span class="sub">\u2014</span>'; }},
+        {k:'due',label:'Dues',r:1,v:function(s){ return owed(s); },h:function(s){ var o = owed(s); return !o ? pill('Clear', 'p-ok') : (adm ? pill('Due', 'p-warn') : '<b style="color:var(--warn)">' + mnf(o) + '</b>') + (canSee('fees') || canSee('collection') ? ' <button class="btn btn-sm btn-primary" data-a="collectfor" data-v="' + s.id + '">Collect</button>' : ''); }}
       ], rows, { empty: 'No students in this batch match these filters.' });
   };
+  // the five papers a Class 10 student gets from the school, as in the app
+  function matDocs(s){ var m = s.matric || {}; return [m.sheet, m.prov, m.char, s.slcNo, m.orig && m.orig.given].filter(Boolean).length; }
+  function matDocsHtml(s){ var m = s.matric || {}, row = function(l, on, btn){ return '<tr><td>' + l + '</td><td>' + (on ? pill('Given', 'p-ok') : '<span class="sub">Not yet</span>') + '</td><td class="act">' + (btn || '') + '</td></tr>'; };
+    return '<p class="sub">' + esc(s.name) + ', ' + esc(s.father) + '. What the school has handed over to this student.</p><div class="tablewrap"><table><tbody>' +
+      row('Board marksheet', m.sheet) + row('Provisional certificate', m.prov) + row('Character certificate', m.char) + row('School leaving certificate', s.slcNo, s.status ? (s.slcNo ? '<button class="btn btn-sm" data-a="slcview" data-v="' + s.id + '">' + esc(s.slcNo) + '</button>' : '<button class="btn btn-sm" data-a="slcissue" data-v="' + s.id + '">Issue</button>') : '') +
+      row('Original board certificate', m.orig && m.orig.given) + '</tbody></table></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>'; }
   function matResHtml(s, e){ var r = (s.matric && s.matric.result) || {};
     return '<form class="form" id="mres-form" data-id="' + s.id + '" novalidate><p class="sub">' + esc(s.name) + ', ' + esc(s.father) + '. Matric (Science) total is ' + MATRIC_TOTAL + ' marks; the grade is worked out from the percentage.</p>' +
       '<div class="fields"><label class="field" for="mr-roll">Board roll no.<input id="mr-roll" inputmode="numeric" value="' + esc((s.matric && s.matric.roll) || '') + '"></label><label class="field" for="mr-marks">Marks obtained (out of ' + MATRIC_TOTAL + ')<input id="mr-marks" type="number" min="0" max="' + MATRIC_TOTAL + '" value="' + (r.marks != null ? r.marks : '') + '"></label></div>' + err(e) +
@@ -1158,7 +1186,12 @@ button,select,input{font:inherit;color:inherit}
       {k:'s',label:'Status',h:function(x){ return PROMO[x] ? pill('Done · ' + PROMO[x].moved + ' moved' + (PROMO[x].held ? ', ' + PROMO[x].held + ' held back' : ''), 'p-ok') : promoBlock(x) ? pill('Waiting for ' + cn(promoBlock(x)), 'p-warn') : pill('Ready', 'p-info'); }},
       {k:'x',label:'',act:1,h:function(x){ return '<button class="btn btn-sm' + (x === c ? ' btn-primary' : '') + '" data-a="propick" data-v="' + esc(x) + '">' + (x === c ? 'Selected' : 'Open') + '</button>'; }}
     ], classes.slice().reverse(), {});
-    var head = '<div class="panel" style="background:var(--info-bg);border-color:var(--info)"><b>How it works</b><div class="sub" style="color:var(--ink)">Start from the top: first Class 10 (passed out), then Class 9 moves to 10, and so on down to Nursery. That way two batches never mix. Students who failed the final (or mid-term, if the final isn’t entered) are held back by default; you can change any of them. Sections stay the same where the next class has them. The demo lets you try it now; a real school does this in April.</div></div>';
+    var left = proLeft(), ex = proExam();
+    var head = '<div class="toolbar">' + sel('f-pses','noop', [['2026-27','2026-27']], '2026-27', 'Session') + sel('f-pex','proexam', EXAMS.map(function(x){ return [x[0], x[0]]; }), ex, 'Decided by') + '<span class="spacer"></span>' +
+        (left.length ? '<button class="btn btn-primary" data-a="proall">Promote all classes (' + left.length + ')</button>' : pill('All classes done for 2026-27', 'p-ok')) + '</div>' +
+      '<div class="banner p-info"><b>How it works:</b> start from the top. First Class 10 passes out, then Class 9 moves to 10, and so on down to the first class, so two batches never mix. Students below the pass mark (' + PASS + '%) in the deciding exam are held back; change any tick. Sections stay the same where the next class has them. Usually done once, when the new session starts.</div>' +
+      '<div class="kpis">' + kpi('Classes done', (classes.length - left.length) + ' / ' + classes.length, 'Session 2026-27', left.length ? 'warn' : 'ok') +
+        kpi(cn(c), done ? 'Done' : moving.length + ' move', done ? done.moved + ' moved \u00b7 ' + done.held + ' held back' : held + ' held back \u00b7 to ' + (n ? cn(n) : 'Passed out')) + '</div>';
     var body;
     if (done) body = '<div class="banner p-ok">' + cn(c) + ' is done: ' + done.moved + ' students ' + (n ? 'moved to ' + cn(n) : 'passed out') + (done.held ? ', ' + done.held + ' held back' : '') + '.</div>';
     else if (!list.length) body = '<div class="empty">No students in ' + cn(c) + '.</div>';
@@ -1166,14 +1199,13 @@ button,select,input{font:inherit;color:inherit}
       '<p class="sub">Untick a student to hold them back in ' + cn(c) + ' for another year.</p>' +
       table('prol', [
         {k:'k',label:'Promote',h:function(s){ return '<input type="checkbox" class="pro-chk" data-v="' + s.id + '"' + (proHeld(s) ? '' : ' checked') + (blk ? ' disabled' : '') + ' aria-label="Promote ' + esc(s.name) + '">'; }},
-        {k:'n',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<b>' + esc(s.name) + '</b>'; }},
+        {k:'n',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<button class="linkish" data-a="profile" data-v="' + s.id + '">' + esc(s.name) + '</button><div class="sub">' + esc(s.father) + '</div>'; }},
         {k:'s',label:'Section',v:function(s){ return s.sec; },h:function(s){ return sName(s); }},
-        {k:'r',label:'Result',r:1,v:function(s){ var p = proPct(s); return p === null ? -1 : p; },h:function(s){ var p = proPct(s); return p === null ? '—' : '<span style="color:var(--' + (p < .5 ? 'bad' : 'ink') + ');font-weight:600">' + Math.round(p * 100) + '%</span>'; }},
-        {k:'a',label:'Attendance (year)',r:1,v:yr,h:function(s){ return Math.round(yr(s) * 100) + '%'; }},
-        {k:'d',label:'Decision',h:function(s){ return proHeld(s) ? pill('Held back in ' + cn(c), 'p-warn') : pill(n ? 'To ' + uName(n + '|' + (SECTIONS[n].indexOf(s.sec) >= 0 ? s.sec : 'A')) : 'Passed out', 'p-ok'); }}
+        {k:'r',label:ex,r:1,v:function(s){ var p = proPct(s); return p === null ? -1 : p; },h:function(s){ var p = proPct(s); return p === null ? '\u2014' : '<span style="color:var(--' + (p * 100 < PASS ? 'bad' : 'ink') + ');font-weight:600">' + Math.round(p * 1000) / 10 + '%</span>'; }},
+        {k:'d',label:'Decision',h:function(s){ return proHeld(s) ? pill('Held back', 'p-warn') : pill(n ? 'To ' + cn(n) : 'Passes out', 'p-ok'); }}
       ], list, {}) +
       '<div class="row" style="justify-content:flex-end"><span class="sub">' + moving.length + ' ' + (n ? 'move to ' + cn(n) : 'pass out') + ', ' + held + ' held back</span><button class="btn btn-primary" data-a="proyes"' + (blk || !moving.length && !held ? ' disabled' : '') + '>' + (n ? 'Promote ' + moving.length + ' to ' + cn(n) : 'Mark ' + moving.length + ' as passed out') + '</button></div>';
-    return head + '<div class="panel"><div class="row"><h2>' + cn(c) + (n ? ' → ' + cn(n) : ' → passed out') + '</h2>' + (list.length ? '<span class="sub">' + list.length + ' students</span>' : '') + '</div>' + body + '</div><div class="panel"><div class="row"><h2>All classes, top to bottom</h2>' + (proLeft().length ? '<button class="btn btn-primary" data-a="proall">Promote all classes (' + proLeft().length + ')</button>' : pill('All classes done', 'p-ok')) + '</div>' + ov + '</div>';
+    return head + '<div class="panel"><div class="row"><h2>' + cn(c) + (n ? ' \u2192 ' + cn(n) : ' \u2192 passed out (Matric 2027)') + '</h2>' + (list.length ? '<span class="sub">' + list.length + ' students</span>' : '') + '</div>' + body + '</div><div class="panel"><h2>All classes, top to bottom</h2>' + ov + '</div>';
   };
   // Where a log entry leads: the section for its area, filtered to the student, teacher or class it names.
   var KIND_VIEW = { fees:'fees', students:'students', staff:'staff', marks:'results', attendance:'attendance', expenses:'expenses', settings:'settings', ann:'announce', classes:'classes', promotion:'promote' };
@@ -1286,11 +1318,11 @@ button,select,input{font:inherit;color:inherit}
   VIEWS.activity = function(){
     var VL = visibleLog(), kinds = Object.keys(KINDS).filter(function(k){ return !isAdm() || ['fees','expenses','settings'].indexOf(k) < 0; });
     var whos = VL.map(function(l){ return l.who; }).filter(function(w, i, a){ return a.indexOf(w) === i; });
-    var rows = VL.filter(function(l){ return (S.actWho === 'all' || l.who === S.actWho) && (S.actKind === 'all' || l.kind === S.actKind) && (!S.actFlag || needsLook(l)) && match('act', l.text + ' ' + l.who); });
+    var rows = VL.filter(function(l){ return (S.actWho === 'all' || l.who === S.actWho) && (S.actKind === 'all' || l.kind === S.actKind) && (!S.actFlag || needsLook(l)) && match('act', l.text + ' ' + l.who); }).sort(function(a, b){ return (b.date + b.time) < (a.date + a.time) ? -1 : (b.date + b.time) > (a.date + a.time) ? 1 : 0; });
     var today = VL.filter(function(l){ return l.date === DAYS[DAYS.length-1]; }).length;
-    return '<div class="kpis">' + kpi('Changes today', today) + kpi('Need a look', VL.filter(needsLook).length, 'This month', 'warn') + (isAdm() ? kpi('Records deleted', VL.filter(function(l){ return /^Deleted the record|^Removed /.test(l.text); }).length, 'This month', 'bad') : kpi('Payments undone', VL.filter(function(l){ return /^Undid payment/.test(l.text); }).length, 'This month', 'bad')) + kpi('People', whos.length, 'Made changes this month') + '</div>' +
+    return '<div class="kpis">' + kpi('Changes today', today, rows.length + ' listed shown') + kpi('Need a look', VL.filter(needsLook).length, 'Flagged and not checked', 'warn') + kpi('Undone', VL.filter(function(l){ return l.resolved; }).length, 'Changes put back by the owner') + '</div>' +
       (isAdm() ? '<p class="sub">Fee, expense and salary changes are visible to the owner only.</p>' : '') +
-      '<div class="toolbar">' + search('act', 'What changed') + sel('f-actw','actwho', [['all','Everyone']].concat(whos.map(function(w){ return [w, w]; })), S.actWho, 'Who') + sel('f-actk','actkind', [['all','All areas']].concat(kinds.map(function(k){ return [k, KINDS[k]]; })), S.actKind, 'Area') +
+      '<div class="toolbar">' + search('act', 'Name, student, amount\u2026') + sel('f-actw','actwho', [['all','Everyone']].concat(whos.map(function(w){ return [w, w]; })), S.actWho, 'Who') + sel('f-actk','actkind', [['all','All areas']].concat(kinds.map(function(k){ return [k, KINDS[k]]; })), S.actKind, 'Area') +
         '<div class="field">Show<div class="seg" role="group" aria-label="Show"><button data-a="actflag" data-v="0" aria-pressed="' + !S.actFlag + '">Everything</button><button data-a="actflag" data-v="1" aria-pressed="' + S.actFlag + '">Needs a look</button></div></div><span class="spacer"></span>' + exportBtns('activity log') + '</div>' +
       table('act', [
         {k:'d',label:'When',v:function(l){ return l.date + l.time + ('000' + l.id).slice(-4); },h:function(l){ return dayLabel(l.date) + ', ' + l.time; }},
@@ -2240,6 +2272,7 @@ button,select,input{font:inherit;color:inherit}
     else if (a === 'stuok'){ var sf0 = document.getElementById('stu-form'); if (sf0){ sf0.dataset.ok = '1'; if (sf0.requestSubmit) sf0.requestSubmit(); else sf0.dispatchEvent(new Event('submit', { bubbles:true, cancelable:true })); } }
     else if (a === 'stuback'){ if (S.stuDraft){ S.modal.html = studentForm(S.stuDraft); renderModal(); } }
     else if (a === 'matclear'){ S.matAd = S.matRes = S.matSh = S.matDue = 'all'; S.q.mat = ''; S.page = {}; render(); }
+    else if (a === 'mdocs'){ var ms = byId(val); openModal('Documents \u00b7 ' + esc(ms.name), matDocsHtml(ms)); }
     else if (a === 'matyear'){ S.matYear = +val; S.page.mat = 0; render(); }
     else if (a === 'madmit'){ var ma = byId(val); mat(ma).admit = DAYS[DAYS.length-1]; log('students', 'Matric admit card handed to ' + ma.name); render(); toast('Admit card marked as given to ' + ma.name + '.'); }
     else if (a === 'mres'){ var mr = byId(val); openModal('Board result', matResHtml(mr)); var mi = document.getElementById('mr-marks'); if (mi) mi.focus(); }
@@ -2247,7 +2280,7 @@ button,select,input{font:inherit;color:inherit}
       if (a === 'msheet' && mo > 0) openModal('Hand over marksheet', '<div class="banner p-warn" role="alert">' + esc(mh.name) + ' still has ' + (isAdm() ? 'unpaid dues' : fmt(mo) + ' unpaid') + '. Many schools collect dues before handing over the marksheet.</div>' +
         '<div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Cancel</button><button class="btn" data-a="msheet2" data-v="' + mh.id + '">Hand over anyway</button>' + (canSee('fees') || canSee('collection') ? '<button class="btn btn-primary" data-a="collectfor" data-v="' + mh.id + '">Collect dues first</button>' : '') + '</div>');
       else { mat(mh).sheet = DAYS[DAYS.length-1]; log('students', 'Matric marksheet handed to ' + mh.name + (mo > 0 ? ' with dues still unpaid' : ''), mo > 0); closeModal(); render(); toast('Marksheet handed over to ' + mh.name + '.'); } }
-    else if (a === 'mnotify' || a === 'mnotify2'){ var Yn = S.matYear || 2026, mAll = students.concat(alumni).filter(function(x){ return matBatch(x) === Yn; });
+    else if (a === 'mnotify' || a === 'mnotify2'){ var Yn = S.matYear || NEXT_BATCH, mAll = students.concat(alumni).filter(function(x){ return matBatch(x) === Yn; });
       var mT = val === 'sheet' ? mAll.filter(function(x){ return matPct(x) !== null && !x.matric.sheet; }) : mAll.filter(function(x){ return !(x.matric && x.matric.admit); });
       var mMsg = val === 'sheet' ? 'Assalam o Alaikum! [Name] ki Matric ' + Yn + ' ki marksheet ' + SCHOOL + ' aa gayi hai. School office se subah 9 se 1 baje tak le sakte hain. Shukriya.' : 'Assalam o Alaikum! [Name] ka Matric ' + Yn + ' ka admit card ' + SCHOOL + ' aa gaya hai. School office se subah 9 se 1 baje tak le sakte hain. Shukriya.';
       if (a === 'mnotify') openModal(val === 'sheet' ? 'Marksheets arrived' : 'Admit cards arrived', chat([mMsg.replace('[Name]', '<b>' + esc(mT[0] ? mT[0].name.split(' ')[0] : 'Ahmed') + '</b>')], 'Goes to the parents of ' + mT.length + ' students on WhatsApp, each with their own child’s name.') +
@@ -2307,6 +2340,16 @@ button,select,input{font:inherit;color:inherit}
       if (bad){ toast(bad); return; } if (chg) log('classes', 'Classes saved (' + chg + ' change' + (chg === 1 ? '' : 's') + ')'); render(); toast(chg ? 'Classes saved.' : 'Nothing was changed.'); }
     else if (a === 'clsadd') toast('In the app a new row appears at the bottom: type its name, sections and fee, then Save classes.');
     else if (a === 'subcopy') toast('In the app you pick the classes that should get the same ' + subjectsOf(S.subClass).length + ' subjects as ' + cn(S.subClass) + '.');
+    else if (a === 'offday'){ var od = S.offDraft || (S.offDraft = { st: OFFDAYS.st.slice(), sf: OFFDAYS.sf.slice() }), ol = od[el.dataset.k], dn = +val; od[el.dataset.k] = ol.indexOf(dn) >= 0 ? ol.filter(function(x){ return x !== dn; }) : ol.concat([dn]); render(); }
+    else if (a === 'offundo'){ S.offDraft = null; render(); }
+    else if (a === 'offsave'){ if (S.offDraft){ if (S.offDraft.st.length > 3 || S.offDraft.sf.length > 3){ toast('At most 3 days off a week.'); return; } OFFDAYS = S.offDraft; S.offDraft = null; log('settings', 'Changed weekly holidays: students ' + OFFDAYS.st.map(function(d){ return WEEKDAYS[d]; }).join(', ') + '; staff ' + OFFDAYS.sf.map(function(d){ return WEEKDAYS[d]; }).join(', ')); } render(); toast('Weekly holidays saved. In this demo the registers stay as they are.'); }
+    else if (a === 'exadd') toast('In the app a new row opens: give the exam a name and the marks it is out of.');
+    else if (a === 'exrem') toast('In the app the exam is removed when you press Save exams.');
+    else if (a === 'exundo') render();
+    else if (a === 'exsave'){ var en = [].slice.call(document.querySelectorAll('.ex-name')), eo = [].slice.call(document.querySelectorAll('.ex-out')), pv = +document.getElementById('ex-pass').value;
+      if (!(pv >= 1 && pv <= 100)){ toast('Pass mark must be from 1 to 100.'); return; }
+      if (en.some(function(x, i){ return !x.value.trim() || !(+eo[i].value >= 1); })){ toast('Every exam needs a name and marks out of.'); return; }
+      eo.forEach(function(x, i){ EXAMS[i][1] = +x.value; }); if (pv !== PASS){ log('settings', 'Pass mark changed from ' + PASS + '% to ' + pv + '%'); PASS = pv; } render(); toast('Exams saved.'); }
     else if (a === 'staffseg'){ S.staffTab = val; S.page = {}; render(); }
     else if (a === 'staffback'){ var bu = staffById(val); delete bu.left; log('staff', bu.name + ' is back on the staff'); render(); toast(bu.name + ' is back on the staff.'); }
     else if (a === 'staffpin'){ var pu = staffById(val); openModal('Teacher app login', '<p><b>' + esc(pu.name) + '</b> signs in to the teacher app with their mobile number and a PIN.</p><p class="sub">Demo: in the app a new 6-digit PIN is made here, to give to the teacher.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>'); }
@@ -2472,6 +2515,8 @@ button,select,input{font:inherit;color:inherit}
     if (a === 'exps'){ S.expShow = el.value; S.page = {}; render(); return; }
     if (a === 'anready'){ var dr = annDraft(), rr = READY[+el.value]; if (rr){ dr.title = rr[0]; dr.body = rr[1]; dr.teachers = dr.staff = rr[0] === 'Staff meeting'; dr.parents = rr[0] !== 'Staff meeting'; S.annErr = ''; } render(); return; }
     if (a === 'anst'){ S.annSt = el.value; S.page = {}; render(); return; }
+    if (a === 'proexam'){ S.proExam = el.value; S.proHeld = {}; render(); return; }
+    if (a === 'matyearsel'){ S.matYear = +el.value; S.page.mat = 0; render(); return; }
     if (a === 'duescls'){ S.duesCls = el.value; S.page = {}; render(); return; }
     if (a === 'duesmode'){ S.duesMode = el.value; S.page = {}; render(); return; }
     if (a === 'feemo'){ S.feeMonth = +el.value; S.page = {}; render(); return; }
