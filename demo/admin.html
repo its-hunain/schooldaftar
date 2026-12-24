@@ -1587,40 +1587,67 @@ button,select,input{font:inherit;color:inherit}
     ];
     L.forEach(function(x){ LOG.push({ id: logId++, d: x[7] || null, date:x[0], time:x[1], who:x[2], role:x[3], kind:x[4], text:x[5], flag:!!x[6] }); });
   })();
-  function audienceText(a){ return (a.to === 'all' ? 'All parents' : 'Parents of ' + a.classes.map(cn).join(', ')) + (a.staff ? ' + staff' : ''); }
-  function annCountHtml(d){ var n = parentCount(d.to, d.classes) + (d.staff ? staffCount() : 0); return 'Goes to <b style="color:var(--ink)">' + n + '</b> WhatsApp numbers (one message per family, even with several children)'; }
+  // Announcements as in the app: parents and staff on WhatsApp, teachers in their app; nothing is deleted
+  var READY = [
+    ['Holiday', 'The school will remain closed on [day, date] on account of [reason]. Classes resume on [day].'],
+    ['Fee reminder', 'Kindly pay this month\u2019s fee by the 10th to avoid the late fine. Thank you.'],
+    ['Parents-teacher meeting', 'A parents-teacher meeting will be held on [day, date] from 9 am to 12 noon. Please come to discuss your child\u2019s progress.'],
+    ['Exam date sheet', 'The [exam] will start on [date]. The date sheet has been given to students. Please make sure your child prepares well.'],
+    ['Early closing', 'Due to [reason], school will close early today at [time]. Please arrange pick-up for your child.'],
+    ['Staff meeting', 'There is a staff meeting on [day] at [time] in the staff room. All teachers please attend.']];
+  var ANN_PILL = { Sent:'p-ok', Scheduled:'p-info', Due:'p-warn', Cancelled:'p-bad', 'Taken down':'p-bad' };
+  function audienceText(a){ var p = [];
+    if (a.parents !== false) p.push(a.to === 'classes' && a.classes.length ? 'Parents of ' + a.classes.map(cn).join(', ') : 'All parents');
+    if (a.staff) p.push('all staff'); if (a.teachers) p.push('teacher app');
+    var t = p.join(' + '); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function annReach(d){ return (d.parents !== false ? parentCount(d.classes.length ? 'classes' : 'all', d.classes) : 0) + (d.staff ? staffCount() : 0); }
+  function annWhen(a){ return dayLabel(a.date) + ', ' + t12(a.time); }
+  function newAnn(){ return { title:'', body:'', parents:true, staff:false, teachers:false, classes:[], when:'now', at:'2026-11-21T08:00' }; }
   VIEWS.announce = function(){
-    var d = S.ann || { title:'', body:'', to:'all', classes:[], staff:false, when:'now', at:'2026-11-21T08:00' };
-    var form = '<form class="panel" id="ann-form" novalidate><div class="row"><h2>New announcement</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="sub" style="align-self:center">Start from:</span>' + TEMPLATES.map(function(t, i){ return '<button type="button" class="btn btn-sm" data-a="anntpl" data-v="' + i + '">' + t[0] + '</button>'; }).join('') + '</div></div>' +
-      '<label class="field" for="an-title">Title<input id="an-title" maxlength="80" value="' + esc(d.title) + '" placeholder="e.g. School closed on Monday"></label>' +
-      '<label class="field" for="an-body">Message<textarea id="an-body" rows="5" maxlength="1000" style="border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-weight:400;color:var(--ink);background:var(--surface);resize:vertical" placeholder="Write the message parents will get on WhatsApp">' + esc(d.body) + '</textarea></label>' +
-      '<div class="sub num" id="an-len">' + d.body.length + ' / 1000 characters</div>' +
-      '<div class="field">Send to<div class="seg" role="group" aria-label="Send to">' + [['all','All parents'],['classes','Selected classes']].map(function(x){ return '<button type="button" data-a="anto" data-v="' + x[0] + '" aria-pressed="' + (d.to===x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
-      (d.to === 'classes' ? '<div class="chk">' + classes.map(function(c){ return '<label><input type="checkbox" class="an-cls" value="' + esc(c) + '"' + (d.classes.indexOf(c) >= 0 ? ' checked' : '') + '>' + cn(c) + '</label>'; }).join('') + '</div>' : '') +
-      '<label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="an-staff"' + (d.staff ? ' checked' : '') + '> Also send to all staff</label>' +
-      '<div class="fields"><label class="field" for="an-file">Attach image or PDF (optional)<input id="an-file" type="file" accept="image/*,application/pdf"></label>' +
-      '<div class="field">When<div class="seg" role="group" aria-label="When">' + [['now','Send now'],['later','Schedule']].map(function(x){ return '<button type="button" data-a="anwhen" data-v="' + x[0] + '" aria-pressed="' + (d.when===x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
-      (d.when === 'later' ? '<label class="field" for="an-at">Date and time<input id="an-at" type="datetime-local" min="2026-11-20T18:00" value="' + d.at + '"></label>' : '') + '</div>' +
+    var d = S.ann || (S.ann = newAnn()), wa = d.parents || d.staff, reach = annReach(d), ph = /\[[^\]]+\]/.test(d.body);
+    var famStu = students.filter(function(s){ return !d.classes.length || d.classes.indexOf(s.cls) >= 0; }).length;
+    var chk = function(id, on, label){ return '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="' + id + '" class="an-who"' + (on ? ' checked' : '') + '> ' + label + '</label>'; };
+    var form = '<form class="panel form" id="ann-form" novalidate><div class="row"><h2>New announcement</h2>' +
+        '<label class="field" for="ready" style="min-width:200px">Start from<select id="ready" data-a="anready"><option value="">A ready message\u2026</option>' + READY.map(function(r, x){ return '<option value="' + x + '">' + r[0] + '</option>'; }).join('') + '</select></label></div>' +
+      '<label class="field" for="an-title">Title<input id="an-title" maxlength="80" value="' + esc(d.title) + '" placeholder="e.g. Winter holidays"></label>' +
+      '<label class="field" for="an-body">Message<textarea id="an-body" rows="4" maxlength="1000">' + esc(d.body) + '</textarea></label>' +
+      '<div class="row" style="margin-top:-6px"><span class="sub" id="an-ph">' + (ph ? 'Replace the parts in [square brackets] before posting.' : '') + '</span><span class="sub num" id="an-len">' + d.body.length + ' / 1000</span></div>' +
+      '<div class="row" style="justify-content:flex-start;gap:18px;flex-wrap:wrap">' + chk('an-par', d.parents, 'Parents (WhatsApp)') + chk('an-staff', d.staff, 'All staff (WhatsApp)') + chk('an-tea', d.teachers, 'Teachers (in their app)') + '</div>' +
+      (d.parents ? '<div class="field">Which classes<div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-sm" data-a="ancls" data-v="" aria-pressed="' + !d.classes.length + '">' + (d.classes.length ? '' : '\u2713 ') + 'Whole school</button>' +
+        classes.map(function(c){ var on = d.classes.indexOf(c) >= 0; return '<button type="button" class="btn btn-sm" data-a="ancls" data-v="' + esc(c) + '" aria-pressed="' + on + '">' + (on ? '\u2713 ' : '') + cn(c) + '</button>'; }).join('') + '</div>' +
+        '<span class="sub">' + parentCount(d.classes.length ? 'classes' : 'all', d.classes) + ' families (' + famStu + ' students). Brothers and sisters get one message.</span></div>' : '') +
+      '<div class="row" style="justify-content:flex-start;gap:14px;flex-wrap:wrap;align-items:flex-end"><div class="field">When<div class="seg" role="group" aria-label="When"><button type="button" data-a="anwhen" data-v="now" aria-pressed="' + (d.when === 'now') + '">Send now</button><button type="button" data-a="anwhen" data-v="later" aria-pressed="' + (d.when === 'later') + '">Schedule</button></div></div>' +
+        (d.when === 'later' ? '<label class="field" for="an-at">Date and time<input id="an-at" type="datetime-local" min="2026-11-20T18:00" value="' + d.at + '"></label>' : '') + '</div>' +
+      (d.when === 'later' && wa ? '<p class="sub">WhatsApp only sends from a phone or computer that is on, so at that time a \u201cdue now\u201d bar appears on this page and on the dashboard. Tap it to post in the group or send to each family.' + (d.teachers ? ' Teachers see it in their app at that time on its own.' : '') + '</p>' : '') +
+      ((d.title || d.body) && wa ? '<div class="slip" style="white-space:pre-wrap;max-width:420px"><b>' + esc(SCHOOL) + '</b>\n' + esc(d.title) + '\n\n' + esc(d.body) + '</div>' : '') +
       (S.annErr ? '<div class="banner p-bad" role="alert">' + S.annErr + '</div>' : '') +
-      '<div class="row"><span class="sub num" id="an-count">' + annCountHtml(d) + '</span><span style="display:flex;gap:8px"><button type="button" class="btn" data-a="annprev">Preview</button><button class="btn btn-primary" type="submit">' + (d.when === 'later' ? 'Schedule' : 'Send now') + '</button></span></div></form>';
+      (wa && d.when === 'now' ? '<p class="sub">For something every parent should see, post it once in the school\u2019s WhatsApp group, Community or Channel: \u201cPost and copy\u201d. Use \u201csend to each\u201d only when each family should get it on its own. A picture or PDF? Attach it in WhatsApp (\ud83d\udcce) after the text opens.</p>' : '') +
+      '<div class="row"><span class="sub num">' + (wa ? 'Goes to <b>' + reach + '</b> WhatsApp numbers' + (d.parents ? ' (one per family, even with several children)' : '') : d.teachers ? 'Only in the teacher app' : '') + '</span><span style="display:flex;gap:8px">' +
+        (wa && d.when === 'now' ? '<button type="button" class="btn" data-a="ancopy">Post and copy for group / channel</button>' : '') +
+        '<button class="btn btn-primary" type="submit">' + (d.when === 'later' ? 'Schedule' : wa ? 'Post and send to each (' + reach + ')' : 'Post') + '</button></span></div></form>';
+    var st = S.annSt || 'all', list = announcements.filter(function(a){ return (st === 'all' || a.status === st) && match('annq', a.title + ' ' + a.body); });
     var hist = table('ann', [
-      {k:'d',label:'Date',v:function(a){ return a.date + a.time; },h:function(a){ return dayLabel(a.date) + ', ' + a.time; }},
-      {k:'t',label:'Title',v:function(a){ return a.title; },h:function(a){ return '<b>' + esc(a.title) + '</b>'; }},
+      {k:'d',label:'When',v:function(a){ return a.date + a.time; },h:function(a){ return '<span class="num">' + annWhen(a) + '<div class="sub">' + esc(a.by || OWNER) + '</div></span>'; }},
+      {k:'t',label:'Announcement',v:function(a){ return a.title; },h:function(a){ return '<b>' + esc(a.title) + '</b><div class="sub">' + esc(a.body.length > 90 ? a.body.slice(0, 90) + '\u2026' : a.body) + '</div>'; }},
       {k:'a',label:'Sent to',v:audienceText},
-      {k:'n',label:'Numbers',r:1,v:function(a){ return a.count; }},
-      {k:'r',label:'Read',r:1,v:function(a){ return a.read || 0; },h:function(a){ return a.status === 'Sent' ? Math.round((a.read || 0) * 100) + '%' : '—'; }},
-      {k:'s',label:'Status',v:function(a){ return a.status; },h:function(a){ return pill(a.status, a.status === 'Sent' ? 'p-ok' : 'p-info'); }},
-      {k:'x',label:'',act:1,h:function(a){ return '<button class="btn btn-sm" data-a="annview" data-v="' + a.id + '">View</button>' + (a.status === 'Scheduled' ? '<button class="btn btn-sm btn-danger" data-a="anncancel" data-v="' + a.id + '">Cancel</button>' : '<button class="btn btn-sm" data-a="annreuse" data-v="' + a.id + '">Send again</button>'); }}
-    ], announcements.filter(function(a){ return match('annq', a.title + ' ' + a.body); }), { empty:'No announcements yet.' });
-    var reads = announcements.filter(function(a){ return a.read; });
-    return '<div class="kpis">' + kpi('Sent this month', announcements.filter(function(a){ return a.status === 'Sent' && a.date.slice(5,7) === '11'; }).length) + kpi('Scheduled', announcements.filter(function(a){ return a.status === 'Scheduled'; }).length) +
-        kpi('Families', parentCount('all', []), 'Unique WhatsApp numbers') + kpi('Average read', Math.round(reads.reduce(function(x,a){ return x + a.read; },0) / Math.max(1, reads.length) * 100) + '%', 'Opened on WhatsApp') + '</div>' +
-      form + '<div class="panel"><div class="row"><h2>Sent and scheduled</h2></div>' + '<div class="toolbar">' + search('annq', 'Search announcements') + '</div>' + hist + '</div>';
+      {k:'n',label:'Opened in WhatsApp',r:1,v:function(a){ return a.status === 'Sent' ? Math.round(a.count * (a.read || 0)) : null; },h:function(a){ return a.parents === false && !a.staff ? '<span class="sub">App only</span>' : a.status === 'Sent' ? String(Math.round(a.count * (a.read || 0))) : '\u2014'; }},
+      {k:'s',label:'Status',v:function(a){ return a.status; },h:function(a){ return pill(a.status === 'Due' ? 'Due now' : a.status, ANN_PILL[a.status] || 'p-info'); }},
+      {k:'x',label:'',act:1,h:function(a){ return '<button class="btn btn-sm" data-a="annview" data-v="' + a.id + '">View</button><button type="button" class="btn btn-sm more-dots" data-a="more" data-k="ann" data-v="' + a.id + '" aria-label="More for ' + esc(a.title) + '" aria-haspopup="menu">\u22ef</button>'; }}
+    ], list, { empty: announcements.length ? 'Nothing matches.' : 'No announcements yet.' });
+    var mine = announcements.filter(function(a){ return a.status === 'Sent' && a.date.slice(5,7) === '11'; }), sch = announcements.filter(function(a){ return a.status === 'Scheduled'; }).sort(function(a,b){ return a.date + a.time < b.date + b.time ? -1 : 1; });
+    return '<div class="kpis">' + kpi('Sent this month', mine.length, mine.reduce(function(x,a){ return x + Math.round(a.count * (a.read || 0)); }, 0) + ' messages opened in WhatsApp') +
+        kpi('Scheduled', sch.length, sch.length ? 'Next: ' + annWhen(sch[0]) : 'Nothing waiting', 'ok') + kpi('Families', parentCount('all', []), 'Unique WhatsApp numbers') + kpi('Due now', 0, 'Scheduled, time has come') + '</div>' +
+      '<div class="panel"><div class="row"><div><h2>Holidays and closed days</h2><div class="sub">No closed days coming up. Weekly holidays are set in Settings.</div></div><button class="btn" data-a="attclose">Mark school closed</button></div></div>' +
+      form + '<div class="panel"><div class="row"><h2>Sent and scheduled</h2><span class="sub">Nothing is deleted. Undo (in \u22ef) takes one down and opens again the days it closed</span></div>' +
+      '<div class="toolbar">' + search('annq', 'Title or message') + sel('f-anst','anst', [['all','All'],['Sent','Sent'],['Scheduled','Scheduled'],['Due','Due now'],['Cancelled','Cancelled'],['Taken down','Taken down']], st, 'Status') + '<span class="spacer"></span>' + exportBtns('Announcements') + '</div>' + hist + '</div>';
   };
-  function annDraft(){ var d = S.ann || { to:'all', classes:[], when:'now', at:'2026-11-21T08:00' };
-    d.title = v('an-title'); d.body = v('an-body'); var st = document.getElementById('an-staff'); d.staff = st ? st.checked : false;
-    if (d.to === 'classes') d.classes = Array.prototype.slice.call(document.querySelectorAll('.an-cls')).filter(function(x){ return x.checked; }).map(function(x){ return x.value; });
-    if (document.getElementById('an-at')) d.at = v('an-at'); S.ann = d; return d; }
+  MORE.ann = function(id){ var a = announcements.filter(function(x){ return x.id === +id; })[0];
+    return (a.status !== 'Cancelled' && a.status !== 'Taken down' ? '<button class="btn btn-sm btn-danger" data-a="annundo" data-v="' + id + '">Undo\u2026</button>' : '') + (a.status !== 'Scheduled' ? '<button class="btn btn-sm" data-a="annreuse" data-v="' + id + '">Send again</button>' : ''); };
+  function annDraft(){ var d = S.ann || (S.ann = newAnn());
+    d.title = v('an-title'); d.body = v('an-body');
+    ['an-par','an-staff','an-tea'].forEach(function(id, x){ var el = document.getElementById(id); if (el) d[['parents','staff','teachers'][x]] = el.checked; });
+    d.to = d.classes.length ? 'classes' : 'all';
+    if (document.getElementById('an-at')) d.at = v('an-at'); return d; }
 
   VIEWS.classteachers = function(){
     var teachers = STAFF.filter(function(u){ return !u.left && u.role === 'teacher'; }), U = units();
@@ -2300,13 +2327,19 @@ button,select,input{font:inherit;color:inherit}
         '<p class="sub">Assign or change subjects in <b>Subject teachers</b>, by class or by teacher. The teacher then sees only these classes and subjects when entering marks.</p>' +
         '<div class="row" style="justify-content:flex-end"><button class="btn btn-primary" data-a="teachassign" data-v="' + tv.id + '">Assign subjects</button></div>'; }; openModal(esc(tv.name) + ' teaches', tvH(), false, tvH); }
     else if (a === 'teachgo'){ S.stClass = val; S.subBy = 'class'; closeModal(); go('subjectteachers'); }
+    else if (a === 'ancls'){ var dc = annDraft(); if (!val) dc.classes = []; else { var ix = dc.classes.indexOf(val); if (ix >= 0) dc.classes.splice(ix, 1); else dc.classes.push(val); } dc.to = dc.classes.length ? 'classes' : 'all'; render(); }
+    else if (a === 'ancopy'){ var dq = annDraft(); if (!dq.title.trim() || !dq.body.trim() || /\[[^\]]*\]/.test(dq.title + dq.body)){ S.annErr = !dq.title.trim() ? 'Add a title.' : !dq.body.trim() ? 'Write the message.' : 'Fill in the parts in [square brackets] first.'; render(); return; }
+      announcements.unshift({ id: annId++, date: DAYS[DAYS.length-1], time: nowTime(), title: dq.title.trim(), body: dq.body.trim(), to: dq.to, classes: dq.classes.slice(), parents: dq.parents, staff: dq.staff, teachers: dq.teachers, count: annReach(dq), status:'Sent', read: 0, by: S.user.name });
+      log('ann', 'Posted announcement "' + dq.title.trim() + '" for the WhatsApp group / channel'); S.ann = null; render(); toast('Posted. The message is copied: paste it in the school’s WhatsApp group or channel.'); }
+    else if (a === 'annundo'){ var au = announcements.filter(function(x){ return x.id === +val; })[0]; openModal('Undo the announcement', '<p>' + (au.status === 'Scheduled' ? 'Cancel <b>' + esc(au.title) + '</b>? It will not be sent.' : 'Take down <b>' + esc(au.title) + '</b>? It goes off the teacher app. WhatsApp messages already sent stay with the families.') + '</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Keep it</button><button class="btn btn-primary" style="background:var(--bad);border-color:var(--bad)" data-a="annundoyes" data-v="' + val + '">' + (au.status === 'Scheduled' ? 'Cancel it' : 'Take it down') + '</button></div>'); }
+    else if (a === 'annundoyes'){ var au2 = announcements.filter(function(x){ return x.id === +val; })[0]; au2.status = au2.status === 'Scheduled' ? 'Cancelled' : 'Taken down'; log('ann', au2.status + ': announcement "' + au2.title + '"'); closeModal(); render(); toast(au2.status === 'Cancelled' ? 'Scheduled announcement cancelled.' : 'Announcement taken down.'); }
     else if (a === 'anntpl'){ var dt = annDraft(), tp = TEMPLATES[+val]; dt.title = tp[1]; dt.body = tp[2].split('[School]').join(SCHOOL); S.annErr = ''; render(); var ab = document.getElementById('an-body'); if (ab) ab.focus(); }
     else if (a === 'anto'){ var dto = annDraft(); dto.to = val; render(); }
     else if (a === 'anwhen'){ var dw = annDraft(); dw.when = val; render(); }
     else if (a === 'annprev'){ var dp = annDraft(); openModal('Preview', chat(['<b>' + esc(dp.title || 'No title') + '</b><br>' + esc(dp.body || '').replace(/\n/g, '<br>') + '<br><br><span class="sub">' + SCHOOL + '</span>'], 'This is how it looks on a parent\u2019s WhatsApp.')); }
     else if (a === 'annview'){ var av = announcements.filter(function(x){ return x.id === +val; })[0]; openModal(esc(av.title), '<p class="sub">' + dayLabel(av.date) + ', ' + av.time + ' \u00b7 ' + audienceText(av) + ' \u00b7 ' + av.count + ' numbers \u00b7 ' + av.status + '</p>' + chat(['<b>' + esc(av.title) + '</b><br>' + esc(av.body).replace(/\n/g, '<br>')])); }
     else if (a === 'anncancel'){ log('ann', 'Cancelled a scheduled announcement'); announcements = announcements.filter(function(x){ return x.id !== +val; }); render(); toast('Scheduled announcement cancelled.'); }
-    else if (a === 'annreuse'){ var ar = announcements.filter(function(x){ return x.id === +val; })[0]; S.ann = { title: ar.title, body: ar.body, to: ar.to, classes: ar.classes.slice(), staff: ar.staff, when:'now', at:'2026-11-21T08:00' }; render(); window.scrollTo(0, 0); toast('Copied into the form. Edit it and send.'); }
+    else if (a === 'annreuse'){ var ar = announcements.filter(function(x){ return x.id === +val; })[0]; S.ann = { title: ar.title, body: ar.body, to: ar.to, classes: ar.classes.slice(), parents: ar.parents !== false, staff: ar.staff, teachers: !!ar.teachers, when:'now', at:'2026-11-21T08:00' }; render(); window.scrollTo(0, 0); toast('Copied into the form. Edit it and send.'); }
     else if (a === 'subby'){ S.subBy = val; render(); }
     else if (a === 'tareset'){ S.taDraft = null; render(); toast('Changes undone.'); }
     else if (a === 'teachassign'){ S.subBy = 'teacher'; S.subTeacher = +val; closeModal(); go('subjectteachers'); }
@@ -2346,7 +2379,7 @@ button,select,input{font:inherit;color:inherit}
   });
   document.addEventListener('change', function(e){
     var el = e.target;
-    if (el.classList.contains('an-cls') || el.id === 'an-staff'){ var d2 = annDraft(), ac = document.getElementById('an-count'); if (ac) ac.innerHTML = annCountHtml(d2); return; }
+    if (el.classList.contains('an-who')){ annDraft(); render(); return; }
     if (el.classList.contains('ct-chk')){ var lb2 = el.parentNode; lb2.style.borderColor = el.checked ? 'var(--info)' : 'var(--line)'; lb2.style.background = el.checked ? 'var(--info-bg)' : 'var(--surface)'; return; }
     if (el.classList.contains('ta-chk')){ if (S.taDraft) S.taDraft.m[el.dataset.c + '::' + el.dataset.s] = el.checked; var lb = el.parentNode; lb.style.borderColor = el.checked ? 'var(--brand)' : 'var(--line)'; lb.style.background = el.checked ? 'var(--brand-soft)' : 'var(--surface)'; return; }
     if (el.id === 'c-all' || el.classList.contains('c-item')){
@@ -2391,6 +2424,8 @@ button,select,input{font:inherit;color:inherit}
     if (a === 'paymeth'){ PAY_METHOD = el.value; return; }
     if (a === 'paycut'){ S.payCut = el.checked; openModal(S.modal.title, payHtml(el.dataset.v)); return; }
     if (a === 'exps'){ S.expShow = el.value; S.page = {}; render(); return; }
+    if (a === 'anready'){ var dr = annDraft(), rr = READY[+el.value]; if (rr){ dr.title = rr[0]; dr.body = rr[1]; dr.teachers = dr.staff = rr[0] === 'Staff meeting'; dr.parents = rr[0] !== 'Staff meeting'; S.annErr = ''; } render(); return; }
+    if (a === 'anst'){ S.annSt = el.value; S.page = {}; render(); return; }
     if (a === 'duescls'){ S.duesCls = el.value; S.page = {}; render(); return; }
     if (a === 'duesmode'){ S.duesMode = el.value; S.page = {}; render(); return; }
     if (a === 'feemo'){ S.feeMonth = +el.value; S.page = {}; render(); return; }
@@ -2439,11 +2474,11 @@ button,select,input{font:inherit;color:inherit}
     }
     if (id === 'ann-form'){
       var ad = annDraft();
-      S.annErr = !ad.title.trim() ? 'Add a title.' : !ad.body.trim() ? 'Write the message.' : /\[[^\]]*\]/.test(ad.title + ad.body) ? 'Replace the parts in [brackets] with the real details first.' : (ad.to === 'classes' && !ad.classes.length) ? 'Choose at least one class.' : (ad.when === 'later' && (!ad.at || ad.at < '2026-11-20T18:00')) ? 'Pick a date and time in the future.' : '';
+      S.annErr = !ad.title.trim() ? 'Add a title.' : !ad.body.trim() ? 'Write the message.' : /\[[^\]]*\]/.test(ad.title + ad.body) ? 'Fill in the parts in [square brackets] first.' : (!ad.parents && !ad.staff && !ad.teachers) ? 'Choose who gets it: parents, staff or teachers.' : (ad.when === 'later' && (!ad.at || ad.at < '2026-11-20T18:00')) ? 'Pick a date and time in the future.' : '';
       if (S.annErr){ render(); return; }
-      var n = parentCount(ad.to, ad.classes) + (ad.staff ? staffCount() : 0), later = ad.when === 'later';
-      announcements.unshift({ id: annId++, date: later ? ad.at.slice(0,10) : DAYS[DAYS.length-1], time: later ? ad.at.slice(11,16) : nowTime(), title: ad.title.trim(), body: ad.body.trim(), to: ad.to, classes: ad.classes.slice(), staff: ad.staff, count: n, status: later ? 'Scheduled' : 'Sent', read: later ? 0 : .04 });
-      log('ann', (later ? 'Scheduled' : 'Sent') + ' announcement "' + ad.title.trim() + '" to ' + audienceText(ad) + ' (' + n + ' numbers)'); S.ann = null; render(); toast(later ? 'Scheduled for ' + ad.at.replace('T', ' at ') + ', to ' + n + ' numbers.' : 'Sent to ' + n + ' WhatsApp numbers.');
+      var n = annReach(ad), later = ad.when === 'later';
+      announcements.unshift({ id: annId++, date: later ? ad.at.slice(0,10) : DAYS[DAYS.length-1], time: later ? ad.at.slice(11,16) : nowTime(), title: ad.title.trim(), body: ad.body.trim(), to: ad.to, classes: ad.classes.slice(), parents: ad.parents, staff: ad.staff, teachers: ad.teachers, count: n, status: later ? 'Scheduled' : 'Sent', read: later ? 0 : .04, by: S.user.name });
+      log('ann', (later ? 'Scheduled' : 'Sent') + ' announcement "' + ad.title.trim() + '" to ' + audienceText(ad) + ' (' + n + ' numbers)'); S.ann = null; render(); toast(later ? 'Scheduled for ' + ad.at.replace('T', ' at ') + '.' : n ? 'Posted. WhatsApp opens for each family in turn (' + n + ' numbers); in this demo nothing is sent.' : 'Posted in the teacher app.');
       return;
     }
     if (id === 'ta-form'){
