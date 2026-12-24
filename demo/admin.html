@@ -439,10 +439,10 @@ button,select,input{font:inherit;color:inherit}
 <script>
 (function(){
   // ================= sample data =================
-  // School name for the demo: add ?school=Your School Name to the link. Falls back to XYZ School.
-  var SCHOOL = (function(){ try { var n = new URLSearchParams(location.search).get('school') || ''; n = n.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60); return n || 'XYZ School'; } catch(e){ return 'XYZ School'; } })();
-  // Owner / principal name for the demo: add ?principal=Name to the link. Falls back to Tariq Hussain.
-  var OWNER = (function(){ try { var n = new URLSearchParams(location.search).get('principal') || ''; n = n.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); return n || 'Tariq Hussain'; } catch(e){ return 'Tariq Hussain'; } })();
+  // School name for the demo: add ?school=Your School Name to the link. Falls back to Demo School.
+  var SCHOOL = (function(){ try { var n = new URLSearchParams(location.search).get('school') || ''; n = n.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60); return n || 'Demo School'; } catch(e){ return 'Demo School'; } })();
+  // Owner / principal name for the demo: add ?principal=Name to the link. Falls back to Mohammad Hunain.
+  var OWNER = (function(){ try { var n = new URLSearchParams(location.search).get('principal') || ''; n = n.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); return n || 'Mohammad Hunain'; } catch(e){ return 'Mohammad Hunain'; } })();
   var seed = 7;
   function rnd(){ seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
   function hsh(n, salt){ return ((n * 9301 + salt * 49297 + 7) % 233280) / 233280; }
@@ -1007,7 +1007,7 @@ button,select,input{font:inherit;color:inherit}
   }
   // ---------- fee challan: bank copy, school copy, parent copy ----------
   // school profile, edited by the owner in Settings
-  var SCHOOLINFO = { addr: 'Malir, Karachi', phone: '021-34500000', reg: '', bank: 'Meezan Bank, Malir branch · A/C 0102-0105678901' };
+  var SCHOOLINFO = { addr: 'Karachi, Pakistan', phone: '0324-7776620', reg: '', bank: 'Meezan Bank, Malir branch · A/C 0102-0105678901' };
   function challanLines(s, m){
     var due = feeItems(s).filter(function(i){ return !i.paid; }), L = [], c = concOf(s);
     var curT = due.filter(function(i){ return i.type === 'tuition' && i.t.m === m; })[0];
@@ -1038,7 +1038,7 @@ button,select,input{font:inherit;color:inherit}
   function printNow(html){ document.getElementById('print-root').innerHTML = html; try { window.print(); } catch(e){} }
   function ordinal(n){ var t = n % 100; return n + (t >= 11 && t <= 13 ? 'th' : ['th','st','nd','rd'][n % 10] || 'th'); }
   // ---- Google Drive backup (demo: nothing leaves the browser) ----
-  var BK = { account: 'office@xyzschool.pk', when: 'nightly', hist: [] };
+  var BK = { account: 'office@demoschool.pk', when: 'nightly', hist: [] };
   (function(){ for (var d = 19; d >= 9; d--){ var dt = '2026-11-' + p2(d), wd = new Date(2026, 10, d).getDay();
     BK.hist.push({ date: dt, time: '23:00', type: 'Automatic', size: 2.31 + (d - 9) * .012, ok: !(d === 12), note: d === 12 ? 'No internet at 11 pm. Done the next morning at 7:40 am.' : '' }); } })();
   var BK_WHEN = [['nightly','Every night at 11 pm'],['weekly','Every Sunday night'],['manual','Only when I press Backup now']];
@@ -1302,7 +1302,7 @@ button,select,input{font:inherit;color:inherit}
   };
 
   // Staff as in the app: one Edit button and a ⋯ menu; salaries only for the owner; logins shown per person
-  function staffLogin(u){ var em = { admin:'admin@xyzschool.pk', accountant:'accounts@xyzschool.pk' }; return u.role === 'admin' || u.role === 'accountant' ? { role: u.role === 'admin' ? 'Admin' : 'Accountant', email: em[u.role] } : null; }
+  function staffLogin(u){ var em = { admin:'admin@demoschool.pk', accountant:'accounts@demoschool.pk' }; return u.role === 'admin' || u.role === 'accountant' ? { role: u.role === 'admin' ? 'Admin' : 'Accountant', email: em[u.role] } : null; }
   VIEWS.staff = function(){
     var act = STAFF.filter(function(u){ return !u.left; }), gone = STAFF.filter(function(u){ return u.left; }), pr = payroll(CUR), adm = isAdm(), tab = S.staffTab || 'active';
     var kindOf = function(u){ return u.role === 'teacher' ? 'teacher' : u.role === 'support' ? 'support' : 'office'; };
@@ -1870,54 +1870,78 @@ button,select,input{font:inherit;color:inherit}
       ], shown, { empty:'Nobody owes anything here.' });
   };
 
+  // Expenses as in the app: bills and purchases; the owner also sees the month's salaries (from Payroll)
+  var expGone = [];
   VIEWS.expenses = function(){
-    var isAcc = S.user && S.user.role === 'accountant';
-    var pr = isAcc ? { rows:[], total:0 } : payroll(S.expMonth), showPay = !isAcc && (S.expCat === 'all' || S.expCat === 'salaries');
-    var rows = expenses.filter(function(e){ return e.m === S.expMonth && (S.expCat === 'all' || e.cat === S.expCat) && match('exp', e.desc); });
-    var by = expensesOf(S.expMonth), tot = rows.reduce(function(a,e){ return a + e.amount; },0) + (showPay ? pr.total : 0);
-    return '<div class="toolbar">' + sel('f-exm','expm', MNL.slice(0, CUR+1).map(function(n,i){ return [i, n + ' 2026']; }), S.expMonth, 'Month') + sel('f-exc','expc', [['all','All categories']].concat(EXP_CATS.filter(function(c){ return !isAcc || c[0] !== 'salaries'; })), S.expCat, 'Category') + search('exp', 'Description') +
-        '<span class="spacer"></span>' + exportBtns('expenses') + '<button class="btn btn-primary" data-a="expadd">Add expense</button></div>' +
-      '<div class="kpis">' + (isAcc ? '' : kpi('Spent this month', mfmt(by.total), MNL[S.expMonth] + ' 2026', 'warn') + kpi('Salaries (auto)', mfmt(pr.total), pr.rows.length + ' staff')) + kpi(isAcc ? 'Expenses this month' : 'Other expenses', mfmt(by.total - payroll(S.expMonth).total), expenses.filter(function(e){ return e.m === S.expMonth; }).length + ' entries') + kpi('Showing', mfmt(tot), S.expCat === 'all' ? 'All categories' : catName(S.expCat)) + '</div>' +
-      (showPay ? '<div class="panel" style="flex-direction:row;align-items:center;gap:14px;background:var(--brand-soft)"><div style="flex:1;min-width:0"><b>Staff salaries</b> ' + pill('Auto','p-ok') + '<div class="sub">Calculated from the Staff & payroll screen: each person’s salary and increments for ' + MNL[S.expMonth] + '.</div></div><b class="num">' + mfmt(pr.total) + '</b><button class="btn btn-sm" data-a="payview">View breakdown</button></div>' : '') +
+    var owner = S.user && S.user.role === 'owner', m = S.expMonth, cat = S.expCat === 'salaries' ? 'all' : S.expCat, showDel = S.expShow === 'all';
+    var mine = expenses.filter(function(e){ return e.m === m; }), gone = expGone.filter(function(e){ return e.m === m; });
+    var live = mine.filter(function(e){ return cat === 'all' || e.cat === cat; });
+    var rows = (showDel ? live.concat(gone.filter(function(e){ return cat === 'all' || e.cat === cat; })) : live).filter(function(e){ return match('exp', e.desc); }).sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+    var other = live.reduce(function(a,e){ return a + e.amount; }, 0), pr = payroll(m), paid = PAID[m] || {};
+    var salPaid = pr.rows.filter(function(r){ return paid[r.u.id]; }).reduce(function(a,r){ return a + (paid[r.u.id].amount || r.amt); }, 0), salDue = pr.total - salPaid;
+    var byCat = {}; live.forEach(function(e){ byCat[e.cat] = (byCat[e.cat] || 0) + e.amount; }); var big = Object.keys(byCat).sort(function(a,b){ return byCat[b] - byCat[a]; })[0];
+    var cats = EXP_CATS.filter(function(c){ return c[0] !== 'salaries'; });
+    return '<div class="toolbar">' + sel('f-exm','expm', MNL.slice(0, CUR+1).map(function(n,x){ return [x, n + ' 2026']; }).reverse(), m, 'Month') +
+        sel('f-exc','expc', [['all','All categories']].concat(cats.map(function(c){ return [c[0], c[1].split(' (')[0]]; })), cat, 'Category') +
+        sel('f-exs','exps', [['live','Current expenses'],['all','Also deleted ones (' + gone.length + ')']], showDel ? 'all' : 'live', 'Show') + search('exp', 'Description') +
+        '<span class="spacer"></span>' + exportBtns('Expenses ' + MNL[m] + ' 2026') + '<button class="btn btn-primary" data-a="expadd">Add expense</button></div>' +
+      '<div class="kpis">' + (owner ? kpi('Spent, ' + MNL[m] + ' 2026', mfmt(other + salPaid), 'Bills, purchases and salaries', 'warn') +
+          kpiGo('Salaries paid', mfmt(salPaid), salDue ? mfmt(salDue) + ' still to pay \u00b7 see the breakdown' : pr.rows.length + ' staff \u00b7 see the breakdown', '', 'x').replace('data-a="go" data-v="x"', 'data-a="payview"') : '') +
+        kpi(owner ? 'Other expenses' : 'Expenses, ' + MNL[m] + ' 2026', mfmt(other), live.length + ' entries') + (big ? kpi('Biggest', catName(big).split(' (')[0], mfmt(byCat[big])) : '') + '</div>' +
       table('exp', [
-        {k:'date',label:'Date',v:function(e){ return e.date; },h:function(e){ return dayLabel(e.date); }},
-        {k:'desc',label:'Description',v:function(e){ return e.desc; },h:function(e){ return '<b>' + esc(e.desc) + '</b>'; }},
+        {k:'date',label:'Date',v:function(e){ return e.date; },h:function(e){ return '<span class="num">' + e.date.slice(8) + '/' + e.date.slice(5,7) + '</span>'; }},
+        {k:'desc',label:'What',v:function(e){ return e.desc; },h:function(e){ return '<b>' + esc(e.desc) + '</b><div class="sub">by ' + esc(e.by || (e.cat === 'utilities' || e.cat === 'rent' ? OWNER : 'Kashif Mehmood')) + '</div>' + (e.deleted ? '<div class="sub">Deleted by ' + esc(e.deleted.by) + ': ' + esc(e.deleted.reason) + '</div>' : ''); }},
         {k:'cat',label:'Category',v:function(e){ return catName(e.cat); }},
         {k:'meth',label:'Paid by',v:function(e){ return e.method; }},
         {k:'amt',label:'Amount',r:1,v:function(e){ return e.amount; },h:function(e){ return mnf(e.amount); }},
-        {k:'x',label:'',act:1,h:function(e){ return '<button class="btn btn-sm" data-a="expedit" data-v="' + e.id + '">Edit</button><button class="btn btn-sm btn-danger" data-a="expdel" data-v="' + e.id + '">Delete</button>'; }}
-      ], rows, { empty: 'No other expenses for this month and category.' });
+        {k:'x',label:'',act:1,h:function(e){ return e.deleted ? pill('Deleted', 'p-bad') : '<button class="btn btn-sm" data-a="expedit" data-v="' + e.id + '">Edit</button><button type="button" class="btn btn-sm more-dots" data-a="more" data-k="exp" data-v="' + e.id + '" aria-label="More for ' + esc(e.desc) + '" aria-haspopup="menu">\u22ef</button>'; }}
+      ], rows, { empty: mine.length ? 'Nothing matches these filters.' : 'No expenses for this month yet.' });
   };
+  MORE.exp = function(id){ return '<button class="btn btn-sm btn-danger" data-a="expdel" data-v="' + id + '">Delete</button>'; };
 
+  // Finance as in the app: fees collected, salaries paid (from Payroll) and other expenses; owner only
+  function finMonths(){ return S.plPer === 'month' ? [S.plMonth] : S.plPer === 'year' ? MN.slice(0, CUR+1).map(function(_, x){ return x; }) : [3,4,5,6,7,8,9,10]; }
+  function finRow(m){ var inc = incomeOf(m).total, pr = payroll(m), paid = PAID[m] || {}, sal = pr.rows.filter(function(r){ return paid[r.u.id]; }).reduce(function(a,r){ return a + (paid[r.u.id].amount || r.amt); }, 0);
+    var oth = expensesOf(m).total - pr.total; return { m:m, inc:inc, sal:sal, due: pr.total - sal, oth:oth, out: sal + oth, net: inc - sal - oth }; }
+  function minus(n){ return (n < 0 ? '\u2212' : '') + mnf(Math.abs(n)); }
   VIEWS.finance = function(){
-    var months = S.plPer === 'month' ? [S.plMonth] : S.plPer === 'year' ? MN.slice(0, CUR+1).map(function(_, i){ return i; }) : [7,8,9,10];
-    var inc = { tuition:0, fine:0, exam:0, admission:0, board:0, annual:0, other:0, total:0 }, ex = {}; EXP_CATS.forEach(function(c){ ex[c[0]] = 0; }); ex.total = 0;
-    var rows = months.map(function(m){ var i = incomeOf(m), e = expensesOf(m); Object.keys(inc).forEach(function(k){ inc[k] += i[k]; }); Object.keys(ex).forEach(function(k){ ex[k] += e[k]; }); return { m:m, i:i.total, e:e.total }; });
-    var net = inc.total - ex.total;
-    var periodName = S.plPer === 'month' ? MNL[S.plMonth] + ' 2026' : S.plPer === 'year' ? 'Year 2026 (Jan–Nov)' : 'Session 2026–27 (Aug–Nov)';
-    return '<div class="toolbar"><div class="field">Period<div class="seg" role="group" aria-label="Period">' + [['month','Monthly'],['year','Yearly'],['session','School session']].map(function(x){ return '<button data-a="plper" data-v="' + x[0] + '" aria-pressed="' + (S.plPer===x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
-        (S.plPer === 'month' ? sel('f-plm','plm', MNL.slice(0, CUR+1).map(function(n,i){ return [i, n + ' 2026' + (i === CUR ? ' (so far)' : '')]; }), S.plMonth, 'Month') : '') +
-        '<span class="spacer"></span>' + exportBtns('profit and loss, ' + periodName) + '</div>' +
-      '<div class="kpis">' + kpi('Income', mfmt(inc.total), periodName) + kpi('Expenses', mfmt(ex.total), 'Salaries ' + mfmt(ex.salaries), 'warn') + kpi(net >= 0 ? 'Profit' : 'Loss', mfmt(Math.abs(net)), Math.round(net/Math.max(inc.total,1)*100) + '% margin', net >= 0 ? 'ok' : 'bad') +
-        (months.length > 1 ? kpi('Average per month', mfmt(net / months.length), 'Profit') : kpi('Fee items unpaid', allItems().filter(function(i){ return !i.paid; }).length, 'November')) + '</div>' +
-      (months.length > 1 ? '<div class="panel"><h2>Income, expenses and profit by month</h2><div class="chartbox" style="height:300px"><canvas id="ch-pl" role="img" aria-label="Income, expenses and profit by month"></canvas></div></div>' : '') +
-      '<div class="grid2"><div class="panel"><h2>Income by fee type</h2>' + table('plinc', [{k:'t',label:'Fee type',v:function(t){ return t[1]; },nosort:1},{k:'a',label:'Amount',r:1,v:function(t){ return inc[t[0]]; },h:function(t){ return mnf(inc[t[0]]); },nosort:1},{k:'s',label:'Share',r:1,v:function(t){ return inc[t[0]]; },h:function(t){ return Math.round(inc[t[0]]/Math.max(inc.total,1)*100) + '%'; },nosort:1}], FEE_TYPES.filter(function(t){ return inc[t[0]]; }), {noPage:1, foot:'<tfoot><tr><td>Total</td><td class="r num">' + mnf(inc.total) + '</td><td class="r">100%</td></tr></tfoot>'}) + '</div>' +
-        '<div class="panel"><h2>Expenses by category</h2><div class="chartbox"><canvas id="ch-cat" role="img" aria-label="Expenses by category"></canvas></div></div></div>' +
-      (months.length > 1 ? '<div class="panel"><h2>Month by month</h2>' + table('plm', [{k:'m',label:'Month',v:function(r){ return r.m; },h:function(r){ return MNL[r.m] + (r.m === CUR ? ' (so far)' : ''); }},{k:'i',label:'Income',r:1,v:function(r){ return r.i; },h:function(r){ return mnf(r.i); }},{k:'e',label:'Expenses',r:1,v:function(r){ return r.e; },h:function(r){ return mnf(r.e); }},{k:'n',label:'Profit',r:1,v:function(r){ return r.i - r.e; },h:function(r){ var n = r.i - r.e; return '<span style="color:var(--' + (n >= 0 ? 'ok' : 'bad') + ');font-weight:600">' + (n < 0 ? '−' : '') + mnf(Math.abs(n)) + '</span>'; }}], rows, {noPage:1, foot:'<tfoot><tr><td>Total</td><td class="r num">' + mnf(inc.total) + '</td><td class="r num">' + mnf(ex.total) + '</td><td class="r num">' + (net < 0 ? '−' : '') + mnf(Math.abs(net)) + '</td></tr></tfoot>'}) + '</div>' : '');
+    var months = finMonths(), rows = months.map(finRow), multi = months.length > 1;
+    var tot = rows.reduce(function(a,r){ return { inc:a.inc + r.inc, sal:a.sal + r.sal, due:a.due + r.due, oth:a.oth + r.oth, out:a.out + r.out, net:a.net + r.net }; }, { inc:0, sal:0, due:0, oth:0, out:0, net:0 });
+    var pct = function(n, d){ return d ? Math.round(n / d * 100) : 0; };
+    var byType = {}; months.forEach(function(m){ var x = incomeOf(m); Object.keys(x).forEach(function(t){ if (t !== 'total' && x[t]) byType[t] = (byType[t] || 0) + x[t]; }); });
+    var incRows = Object.keys(byType).map(function(t){ return { t:t, v:byType[t] }; }).sort(function(a,b){ return b.v - a.v; });
+    var exBy = {}; months.forEach(function(m){ var e = expensesOf(m); EXP_CATS.forEach(function(c){ if (c[0] !== 'salaries') exBy[c[0]] = (exBy[c[0]] || 0) + e[c[0]]; }); });
+    var outRows = [{ label:'Salaries', value: tot.sal }].concat(EXP_CATS.filter(function(c){ return c[0] !== 'salaries'; }).map(function(c){ return { label: catName(c[0]), value: exBy[c[0]] || 0 }; })).filter(function(x){ return x.value > 0; }).sort(function(a,b){ return b.value - a.value; });
+    var outTot = outRows.reduce(function(a,r){ return a + r.value; }, 0), outMax = Math.max.apply(null, [1].concat(outRows.map(function(r){ return r.value; })));
+    var rc = months.reduce(function(a,m){ return a + (m === CUR ? payments.length : Math.round(incomeOf(m).total / 2100)); }, 0);
+    var owedAll = allItems().filter(function(x){ return !x.paid; }).reduce(function(a,x){ return a + x.amount; }, 0);
+    var period = S.plPer === 'month' ? MNL[S.plMonth] + ' 2026' + (S.plMonth === CUR ? ' (so far)' : '') : S.plPer === 'year' ? 'Year 2026 (Jan to ' + MN[CUR] + ')' : 'Session 2026-27';
+    var seg = function(lbl, items, cur, act){ return '<div class="field">' + lbl + '<div class="seg" role="group" aria-label="' + lbl + '">' + items.map(function(x){ return '<button type="button" data-a="' + act + '" data-v="' + x[0] + '" aria-pressed="' + (cur === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
+    return '<div class="toolbar">' + seg('Period', [['month','Monthly'],['year','Yearly'],['session','School session']], S.plPer, 'plper') +
+        (S.plPer === 'month' ? sel('f-plm','plm', MNL.slice(0, CUR+1).map(function(n,x){ return [x, n + ' 2026']; }).reverse(), S.plMonth, 'Month') : S.plPer === 'year' ? seg('Year', [['2026','2026']], '2026', 'noop') : seg('Session', [['2026-27','2026-27']], '2026-27', 'noop')) +
+        '<span class="sub">' + (S.plPer === 'session' ? 'April to March' : S.plPer === 'year' ? 'January to December' : '') + '</span><span class="spacer"></span>' + exportBtns('Profit and loss, ' + period) + '</div>' +
+      '<div class="kpis">' + kpi('Income', mfmt(tot.inc), period + ' \u00b7 ' + nf(rc) + ' receipt' + (rc === 1 ? '' : 's')) +
+        kpi('Expenses', mfmt(tot.out), 'Salaries paid ' + mfmt(tot.sal) + ' \u00b7 other ' + mfmt(tot.oth) + (tot.due ? ' \u00b7 salaries still to pay ' + mfmt(tot.due) : ''), 'warn') +
+        kpi(tot.net >= 0 ? 'Profit' : 'Loss', mfmt(Math.abs(tot.net)), tot.inc ? pct(tot.net, tot.inc) + '% margin' : 'Nothing collected', tot.net >= 0 ? 'ok' : 'bad') +
+        (multi ? kpi('Average per month', mfmt(Math.round(tot.net / months.length)), 'Profit, over ' + months.length + ' months', tot.net >= 0 ? 'ok' : 'bad') : kpi('Fees still owed', mfmt(owedAll), 'All months, not yet collected', owedAll ? 'warn' : 'ok')) + '</div>' +
+      (multi ? '<div class="panel"><div class="row"><h2>Income, expenses and profit by month</h2><span class="sub">Point at a month to see its numbers</span></div><div class="chartbox" style="height:300px"><canvas id="ch-pl" role="img" aria-label="Income, expenses and profit by month"></canvas></div></div>' : '') +
+      '<div class="cols2"><div class="panel"><div class="row"><h2>Income by fee type</h2><span class="sub">' + period + '</span></div>' +
+        (incRows.length ? '<div class="tablewrap"><table><thead><tr><th>Fee type</th><th class="r">Amount</th><th class="r">Share</th></tr></thead><tbody>' + incRows.map(function(r){ var p = pct(r.v, tot.inc); return '<tr><td>' + esc(typeName(r.t)) + '</td><td class="r num">' + mnf(r.v) + '</td><td class="r">' + (r.v > 0 && p < 1 ? 'under 1%' : p + '%') + '</td></tr>'; }).join('') +
+          '</tbody><tfoot><tr><td>Total</td><td class="r num">' + mnf(tot.inc) + '</td><td class="r">100%</td></tr></tfoot></table></div>' : '<p class="empty">Nothing collected in this period.</p>') + '</div>' +
+        '<div class="panel"><div class="row"><h2>Expenses by category</h2>' + (tot.sal > 0 ? '<button class="btn btn-sm" data-a="finsal">Salaries breakdown</button>' : '') + '</div>' +
+        (outRows.length ? '<div class="hbars">' + outRows.map(function(r){ return '<div class="hbar"><div class="row"><span>' + esc(r.label) + '</span><span class="num"><b>' + mnf(r.value) + '</b> <span class="sub">' + (r.value / outTot < .005 ? 'under 1%' : Math.round(r.value / outTot * 100) + '%') + '</span></span></div><div class="track"><div class="fill" style="width:' + (r.value / outMax * 100) + '%;background:var(--c2)"></div></div></div>'; }).join('') + '</div>' : '<p class="empty">Nothing spent in this period.</p>') + '</div></div>' +
+      (multi ? '<div class="panel"><div class="row"><h2>Month by month</h2><span class="sub">Fees by the day they were collected; salaries for the month they are for</span></div><div class="tablewrap"><table><thead><tr><th>Month</th><th class="r">Fees collected</th><th class="r">Salaries paid</th><th class="r">Other expenses</th><th class="r">Profit</th></tr></thead><tbody>' +
+        rows.slice().reverse().map(function(r){ return '<tr><td>' + MNL[r.m] + ' 2026' + (r.m === CUR ? ' ' + pill('So far', 'p-info') : '') + '</td><td class="r num">' + mnf(r.inc) + '</td><td class="r num">' + mnf(r.sal) + (r.due > 0 ? '<div class="sub">' + mnf(r.due) + ' to pay</div>' : '') + '</td><td class="r num">' + mnf(r.oth) + '</td><td class="r num"><b style="color:var(--' + (r.net >= 0 ? 'ok' : 'bad') + ')">' + minus(r.net) + '</b></td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><td>Total</td><td class="r num">' + mnf(tot.inc) + '</td><td class="r num">' + mnf(tot.sal) + '</td><td class="r num">' + mnf(tot.oth) + '</td><td class="r num">' + minus(tot.net) + '</td></tr></tfoot></table></div></div>' : '') +
+      '<p class="sub">Only the owner sees this page. ' + MN[CUR] + ' is counted up to today.' + (S.plPer === 'session' ? ' June and July are the summer vacation.' : '') + '</p>';
   };
   VIEWS.finance.after = function(){
-    var months = S.plPer === 'month' ? [S.plMonth] : S.plPer === 'year' ? MN.slice(0, CUR+1).map(function(_, i){ return i; }) : [7,8,9,10];
-    if (months.length > 1){
-      var rows = months.map(function(m){ return { m:m, i: incomeOf(m).total, e: expensesOf(m).total }; });
-      chart('ch-pl', { type:'bar', data:{ labels: rows.map(function(r){ return MN[r.m]; }), datasets:[
-        { label:'Income', data: rows.map(function(r){ return r.i; }), backgroundColor: tok('--brand'), order:1 },
-        { label:'Expenses', data: rows.map(function(r){ return r.e; }), backgroundColor: tok('--c-exp'), order:1 },
-        { label:'Profit', type:'line', data: rows.map(function(r){ return r.i - r.e; }), borderColor: tok('--info'), backgroundColor: tok('--info'), tension:.3, pointRadius:3, order:0 } ] }, money:1 });
-    }
-    var ex = {}; EXP_CATS.forEach(function(c){ ex[c[0]] = 0; }); months.forEach(function(m){ var e = expensesOf(m); EXP_CATS.forEach(function(c){ ex[c[0]] += e[c[0]]; }); });
-    var cats = EXP_CATS.filter(function(c){ return ex[c[0]]; });
-    var pal = ['#c2410c','#0f7a43','#1e40af','#a16207','#7c3aed','#be123c','#0e7490','#64748b'];
-    chart('ch-cat', { type:'doughnut', data:{ labels: cats.map(function(c){ return c[1]; }), datasets:[{ data: cats.map(function(c){ return ex[c[0]]; }), backgroundColor: cats.map(function(_, i){ return pal[i % pal.length]; }), borderColor: tok('--surface'), borderWidth: 2 }] }, money:1, legendRight:1 });
+    var months = finMonths(); if (months.length < 2) return;
+    var rows = months.map(finRow);
+    chart('ch-pl', { type:'bar', data:{ labels: rows.map(function(r){ return MN[r.m]; }), datasets:[
+      { label:'Income', data: rows.map(function(r){ return r.inc; }), backgroundColor: tok('--c1'), borderRadius:4, order:1 },
+      { label:'Expenses', data: rows.map(function(r){ return r.out; }), backgroundColor: tok('--c2'), borderRadius:4, order:1 },
+      { label:'Profit', type:'line', data: rows.map(function(r){ return r.net; }), borderColor: tok('--c3'), backgroundColor: tok('--c3'), borderWidth:2, tension:.3, pointRadius:4, order:0 } ] }, money:1 });
   };
 
   // ================= charts =================
@@ -2049,9 +2073,9 @@ button,select,input{font:inherit;color:inherit}
   // ================= render =================
   var TITLES = { staffatt:['Staff attendance','Presence and leaves'], payroll:['Payroll','Salaries, owner only'], dues:['Outstanding dues','Fees still to pay, and reminders'], matric:['Matric batch','Board exams and Class 10'], promote:['New session','Move students up in April'], activity:['Activity log','Every change, kept for good'], announce:['Announcements','Messages to parents and teachers'], classteachers:['Classes','Sections, fees, class teachers'], subjects:['Subjects','Subjects and their teachers'], subjectteachers:['Subject teachers','Who teaches which subject'], collection:['Daily collection','Take fees, today\u2019s receipts'], dashboard:['Dashboard', SCHOOL], students:['Students','Profiles and concessions'], staff:['Staff','Records, logins and salaries'], attendance:['Attendance','Daily registers and alerts'], results:['Exams & results','Marks and result cards'], fees:['Fees','Monthly fees and challans'], expenses:['Expenses','Bills and purchases'], finance:['Finance','Money in, out and saved'], settings:['Settings','Profile, fee rules, holidays, exams'] };
   var WEB_USERS = [
-    { email:'owner@xyzschool.pk', password:'demo1234', name:OWNER, role:'owner', title:'Owner / Principal' },
-    { email:'admin@xyzschool.pk', password:'demo1234', name:'Saima Khan', role:'admin', title:'Admin', staffId:13 },
-    { email:'accounts@xyzschool.pk', password:'demo1234', name:'Kashif Mehmood', role:'accountant', title:'Accountant' }
+    { email:'owner@demoschool.pk', password:'demo1234', name:OWNER, role:'owner', title:'Owner / Principal' },
+    { email:'admin@demoschool.pk', password:'demo1234', name:'Saima Khan', role:'admin', title:'Admin', staffId:13 },
+    { email:'accounts@demoschool.pk', password:'demo1234', name:'Kashif Mehmood', role:'accountant', title:'Accountant' }
   ];
   var ADMIN = WEB_USERS[0];
   function renderLogin(){
@@ -2114,7 +2138,7 @@ button,select,input{font:inherit;color:inherit}
     else if (a === 'bknow'){ var bt = nowTime(), bsz = 2.31 + 11 * .012 + students.length * .00002;
       BK.hist.unshift({ date: DAYS[DAYS.length-1], time: bt, type: 'Manual', size: bsz, ok: true, note: '' }); S.page.bk = 0;
       log('settings', 'Backed up all school data to Google Drive (' + bsz.toFixed(1) + ' MB)'); render(); toast('Backup saved to Google Drive: ' + bkFolder() + '.'); }
-    else if (a === 'bkconnect'){ BK.account = 'office@xyzschool.pk'; log('settings', 'Connected Google Drive for backups (' + BK.account + ')'); render();
+    else if (a === 'bkconnect'){ BK.account = 'office@demoschool.pk'; log('settings', 'Connected Google Drive for backups (' + BK.account + ')'); render();
       toast('Demo: in the real app Google asks the owner to sign in and allow Scolvio to save its own files in Drive.'); }
     else if (a === 'bkdisconnect') openModal('Disconnect Google Drive', confirmBox('Stop backing up to <b>' + esc(BK.account) + '</b>? Backups already saved stay in that Drive. You can connect again at any time.', 'bkdisconnect2', '1', 'Disconnect'));
     else if (a === 'bkdisconnect2'){ log('settings', 'Disconnected Google Drive backups (' + BK.account + ')', true); BK.account = ''; closeModal(); render(); toast('Google Drive disconnected. No more automatic backups.'); }
@@ -2206,6 +2230,10 @@ button,select,input{font:inherit;color:inherit}
     else if (a === 'payundoyes'){ var um2 = S.payMonth != null ? S.payMonth : CUR; delete PAID[um2][val]; log('staff', MNL[um2] + ' salary of ' + staffById(val).name + ' marked as not paid'); closeModal(); render(); toast(staffById(val).name + ': marked as not paid.'); }
     else if (a === 'payslip'){ var su0 = staffById(val), sm0 = S.payMonth != null ? S.payMonth : CUR, sp = PAID[sm0] && PAID[sm0][val];
       openModal('Payslips · ' + esc(su0.name), '<div class="tablewrap"><table><thead><tr><th>Month</th><th class="r">Salary</th><th>Status</th><th></th></tr></thead><tbody>' + [10,9,8,7,6,5,4,3,2,1,0].filter(function(x){ return salaryAt(su0, '2026-' + two(x + 1)) > 0; }).map(function(x){ var p = PAID[x] && PAID[x][val]; return '<tr><td>' + MNL[x] + ' 2026</td><td class="r num">' + mnf(salaryAt(su0, '2026-' + two(x + 1))) + '</td><td>' + (p ? pill('Paid ' + p.on.slice(8) + '/' + p.on.slice(5,7), 'p-ok') : pill('Not paid', 'p-warn')) + '</td><td class="act">' + (p ? '<button class="btn btn-sm" data-a="dl" data-v="Payslip ' + esc(su0.name) + ' ' + MNL[x] + '">Print</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div><p class="sub">A payslip prints on A5, with signatures at the bottom.</p>'); }
+    else if (a === 'finsal'){ var fm = finMonths(), multi = fm.length > 1, srows = STAFF.map(function(u){ return { u:u, amt: fm.reduce(function(a,m){ var p = PAID[m] && PAID[m][u.id]; return a + (p ? (p.amount || salaryAt(u, '2026-' + two(m + 1))) : 0); }, 0) }; }).filter(function(r){ return r.amt > 0; }).sort(function(a,b){ return b.amt - a.amt; });
+      openModal('Salaries · ' + (S.plPer === 'month' ? MNL[S.plMonth] + ' 2026' : S.plPer === 'year' ? 'Year 2026' : 'Session 2026-27'), '<p class="sub">From each person’s salary and increments in Staff & payroll' + (multi ? ', added up over ' + fm.length + ' months' : '') + '.</p><div class="tablewrap"><table><thead><tr><th>Name</th><th>Role</th><th class="r">' + (multi ? 'Total' : 'Salary') + '</th></tr></thead><tbody>' +
+        srows.map(function(r){ return '<tr><td><b>' + esc(r.u.name) + '</b>' + (r.u.left ? ' ' + pill('Left', 'p-warn') : '') + '</td><td>' + esc(roleLabel(r.u)) + '</td><td class="r num">' + mnf(r.amt) + '</td></tr>'; }).join('') + '</tbody><tfoot><tr><td>Total</td><td>' + srows.length + ' staff</td><td class="r num">' + mnf(srows.reduce(function(a,r){ return a + r.amt; }, 0)) + '</td></tr></tfoot></table></div>'); }
+    else if (a === 'noop'){ }
     else if (a === 'staffseg'){ S.staffTab = val; S.page = {}; render(); }
     else if (a === 'staffback'){ var bu = staffById(val); delete bu.left; log('staff', bu.name + ' is back on the staff'); render(); toast(bu.name + ' is back on the staff.'); }
     else if (a === 'staffpin'){ var pu = staffById(val); openModal('Teacher app login', '<p><b>' + esc(pu.name) + '</b> signs in to the teacher app with their mobile number and a PIN.</p><p class="sub">Demo: in the app a new 6-digit PIN is made here, to give to the teacher.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>'); }
@@ -2310,8 +2338,8 @@ button,select,input{font:inherit;color:inherit}
     // expenses
     else if (a === 'expadd') openModal('Add expense', expForm(null));
     else if (a === 'expedit') openModal('Edit expense', expForm(expenses.filter(function(x){ return x.id === +val; })[0]));
-    else if (a === 'expdel'){ var xe = expenses.filter(function(x){ return x.id === +val; })[0]; openModal('Delete expense', confirmBox('Delete <b>' + esc(xe.desc) + '</b> (' + fmt(xe.amount) + ')? It is removed from profit and loss.', 'expdelyes', val, 'Delete')); }
-    else if (a === 'expdelyes'){ var xd = expenses.filter(function(x){ return x.id === +val; })[0]; log('expenses', 'Deleted expense: ' + xd.desc + ' (' + fmt(xd.amount) + ', ' + dayLabel(xd.date) + ')', true, { act:'restoreExpense', snap: snap(xd), rows:[['Amount', fmt(xd.amount)], ['Date', dayLabel(xd.date)], ['Paid by', xd.method || '—']] }); expenses = expenses.filter(function(x){ return x.id !== +val; }); closeModal(); render(); toast('Expense deleted.'); }
+    else if (a === 'expdel'){ var xe = expenses.filter(function(x){ return x.id === +val; })[0]; openModal('Delete expense', confirmBox('Delete <b>' + esc(xe.desc) + '</b> (' + fmt(xe.amount) + ')? It is removed from profit and loss, and kept in the list as deleted.<label class="field" for="xdr" style="margin-top:10px">Reason<select id="xdr">' + ['Entered twice','Wrong amount','Not a school expense','Other'].map(function(x){ return '<option>' + x + '</option>'; }).join('') + '</select></label>', 'expdelyes', val, 'Delete')); }
+    else if (a === 'expdelyes'){ var xd = expenses.filter(function(x){ return x.id === +val; })[0]; log('expenses', 'Deleted expense: ' + xd.desc + ' (' + fmt(xd.amount) + ', ' + dayLabel(xd.date) + ')', true, { act:'restoreExpense', snap: snap(xd), rows:[['Amount', fmt(xd.amount)], ['Date', dayLabel(xd.date)], ['Paid by', xd.method || '—']] }); expenses = expenses.filter(function(x){ return x.id !== +val; }); var rsn = document.getElementById('xdr'); expGone.push(Object.assign({}, xd, { deleted: { by: S.user.name, reason: rsn ? rsn.value : 'Other' } })); closeModal(); render(); toast('Expense deleted.'); }
     else if (a === 'payview'){ var pr = payroll(S.expMonth); var pvH = function(){ return '<p class="sub">From each person’s salary and increments in Staff & payroll.</p>' + table('payv', [{k:'n',label:'Name',h:function(r){ return esc(r.u.name); }},{k:'r',label:'Role',h:function(r){ return esc(roleLabel(r.u)); }},{k:'a',label:'Salary',r:1,h:function(r){ return nf(r.amt); }}], pr.rows, {foot:'<tfoot><tr><td>Total</td><td>' + pr.rows.length + ' staff</td><td class="r num">' + nf(pr.total) + '</td></tr></tfoot>'}); }; openModal('Salaries · ' + MNL[S.expMonth] + ' 2026', pvH(), false, pvH); }
     // finance
     else if (a === 'plper'){ S.plPer = val; render(); }
@@ -2362,6 +2390,7 @@ button,select,input{font:inherit;color:inherit}
     if (a === 'paykind'){ S.payKind = el.value; S.page = {}; render(); return; }
     if (a === 'paymeth'){ PAY_METHOD = el.value; return; }
     if (a === 'paycut'){ S.payCut = el.checked; openModal(S.modal.title, payHtml(el.dataset.v)); return; }
+    if (a === 'exps'){ S.expShow = el.value; S.page = {}; render(); return; }
     if (a === 'duescls'){ S.duesCls = el.value; S.page = {}; render(); return; }
     if (a === 'duesmode'){ S.duesMode = el.value; S.page = {}; render(); return; }
     if (a === 'feemo'){ S.feeMonth = +el.value; S.page = {}; render(); return; }

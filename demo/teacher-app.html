@@ -148,10 +148,10 @@ button{cursor:pointer}
 <script>
 (function(){
   // ================= sample data =================
-  // School name for the demo: add ?school=Your School Name to the link. Falls back to XYZ School.
-  var SCHOOL = (function(){ try { var n = new URLSearchParams(location.search).get('school') || ''; n = n.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60); return n || 'XYZ School'; } catch(e){ return 'XYZ School'; } })();
-  // Owner / principal name for the demo: add ?principal=Name to the link. Falls back to Tariq Hussain.
-  var OWNER = (function(){ try { var n = new URLSearchParams(location.search).get('principal') || ''; n = n.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); return n || 'Tariq Hussain'; } catch(e){ return 'Tariq Hussain'; } })();
+  // School name for the demo: add ?school=Your School Name to the link. Falls back to Demo School.
+  var SCHOOL = (function(){ try { var n = new URLSearchParams(location.search).get('school') || ''; n = n.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60); return n || 'Demo School'; } catch(e){ return 'Demo School'; } })();
+  // Owner / principal name for the demo: add ?principal=Name to the link. Falls back to Mohammad Hunain.
+  var OWNER = (function(){ try { var n = new URLSearchParams(location.search).get('principal') || ''; n = n.replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); return n || 'Mohammad Hunain'; } catch(e){ return 'Mohammad Hunain'; } })();
   var seed = 7;
   function rnd(){ seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
   function hsh(n, salt){ return ((n * 9301 + salt * 49297 + 7) % 233280) / 233280; }
