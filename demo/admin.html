@@ -478,6 +478,19 @@ button,select,input{font:inherit;color:inherit}
   units().forEach(function(k){ SUBT[k] = {}; });
   function subjectsOf(c){ return SUBJ[c] || []; }
   var EXAMS = [['Monthly test',25],['Mid-term',100],['Final',100]];
+  // exam dates, as in the app: each exam's first and last day and the last day teachers may enter marks; a class can differ (per)
+  var EXD = { 'Monthly test': { from:'2026-09-14', to:'2026-09-16', by:'2026-09-26', per:{} },
+    'Mid-term': { from:'2026-11-16', to:'2026-11-24', by:'2026-12-05', per:{ Nursery:{ from:'2026-11-17', to:'2026-11-21' }, KG:{ from:'2026-11-17', to:'2026-11-21' } } },
+    'Final': { from:'2027-03-08', to:'2027-03-20', by:'2027-03-31', per:{} } };
+  var MON3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function sDate(d){ return +d.slice(8) + ' ' + MON3[+d.slice(5,7) - 1] + ' ' + d.slice(0,4); }
+  // the exam as one class sits it, or null when that class does not have it
+  function exFor(e, c){ var x = EXD[e] || { per:{} }, p = (x.per || {})[c] || {}, t = EXAMS.filter(function(y){ return y[0] === e; })[0];
+    return p.off ? null : { name:e, total: p.total || (t ? t[1] : 100), from: p.from || x.from || '', to: p.to || x.to || '', by: p.by || x.by || '' }; }
+  function exDates(w){ if (!w.from) return ''; if (!w.to || w.to === w.from) return sDate(w.from); return w.from.slice(0,4) === w.to.slice(0,4) ? sDate(w.from).slice(0,-5) + ' \u2013 ' + sDate(w.to) : sDate(w.from) + ' \u2013 ' + sDate(w.to); }
+  function marksOpen(w, today){ if (w.from && today < w.from) return { open:false, why:'Marks open on ' + sDate(w.from) + ', when ' + w.name + ' starts.' };
+    if (w.by && today > w.by) return { open:false, why:'Marks entry for ' + w.name + ' closed on ' + sDate(w.by) + '. To change a mark, ask the school office.' };
+    return { open:true, why: w.by ? 'Enter marks by ' + sDate(w.by) + '.' : '' }; }
   var FEE_TYPES = [['tuition','Monthly tuition'],['fine','Late fine'],['exam','Examination fee'],['admission','Admission / enrolment fee'],['board','Board exam fee'],['annual','Annual charges'],['other','Other']];
   var EXP_CATS = [['salaries','Salaries'],['rent','Building rent'],['utilities','Utilities'],['maintenance','Maintenance & repairs'],['supplies','Stationery & supplies'],['transport','Transport'],['events','Events & functions'],['other','Other']];
   var MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1101,9 +1114,19 @@ button,select,input{font:inherit;color:inherit}
       (own ? '<div class="row" style="justify-content:flex-end"><button class="btn" data-a="offundo">Undo changes</button><button class="btn btn-primary" data-a="offsave">Save weekly holidays</button></div>' : '<p class="sub">Only the owner can change the weekly holidays.</p>') + '</div>'; }
   function examsSetHtml(){ var own = S.user && S.user.role === 'owner';
     return '<div class="panel form"><div class="row"><h2>Exams and pass mark</h2><span class="sub">Used for marks, results and result cards</span></div>' +
-      '<p class="sub">Exams of the session, in order. Each subject is marked out of the number given.</p>' +
-      EXAMS.map(function(x, i){ return '<div class="fields"><label class="field" for="ex-n' + i + '">Exam<input id="ex-n' + i + '" class="ex-name" value="' + esc(x[0]) + '"' + (own ? '' : ' readonly') + '></label><label class="field" for="ex-o' + i + '">Out of<input id="ex-o' + i + '" class="ex-out" type="number" min="1" value="' + x[1] + '"' + (own ? '' : ' readonly') + '></label><label class="field" for="ex-s' + i + '">Session<input id="ex-s' + i + '" value="2026-27" readonly></label>' +
-        (own ? '<div class="field">&nbsp;<button type="button" class="btn btn-sm" data-a="exrem" data-v="' + i + '"' + (students.some(function(s){ return pctOf(s, x[0]) !== null; }) ? ' disabled title="This exam has marks"' : '') + '>Remove</button></div>' : '') + '</div>'; }).join('') +
+      '<p class="sub">Exams of the session, in order. Each subject is marked out of the number given. The dates are optional: teachers enter marks from the first day of the exam until the last day for marks; after that only the owner and the admin can change marks. Under \u201cClass-wise\u201d, a class can skip an exam, or have its own marks and dates.</p>' +
+      EXAMS.map(function(x, i){ var d = EXD[x[0]] || (EXD[x[0]] = { per:{} }), ro = own ? '' : ' readonly', np = Object.keys(d.per || {}).length;
+        var din = function(cls, id, v, lbl){ return '<label class="field" for="' + id + '">' + lbl + '<input id="' + id + '" class="' + cls + '" type="date" value="' + (v || '') + '"' + ro + '></label>'; };
+        return '<div><div class="fields"><label class="field" for="ex-n' + i + '">Exam<input id="ex-n' + i + '" class="ex-name" value="' + esc(x[0]) + '"' + (own ? '' : ' readonly') + '></label><label class="field" for="ex-o' + i + '">Out of<input id="ex-o' + i + '" class="ex-out" type="number" min="1" value="' + x[1] + '"' + (own ? '' : ' readonly') + '></label><label class="field" for="ex-s' + i + '">Session<input id="ex-s' + i + '" value="2026-27" readonly></label>' +
+        din('ex-from', 'ex-f' + i, d.from, 'First day') + din('ex-to', 'ex-t' + i, d.to, 'Last day') + din('ex-by', 'ex-b' + i, d.by, 'Marks entry until') +
+        '<div class="field">&nbsp;<span class="row" style="gap:6px"><button type="button" class="btn btn-sm" data-a="experopen" data-v="' + i + '" aria-expanded="false">Class-wise' + (np ? ' (' + np + ' differ)' : '') + '</button>' +
+        (own ? '<button type="button" class="btn btn-sm" data-a="exrem" data-v="' + i + '"' + (students.some(function(s){ return pctOf(s, x[0]) !== null; }) ? ' disabled title="This exam has marks"' : '') + '>Remove</button>' : '') + '</span></div></div>' +
+        '<div class="tablewrap" id="exper' + i + '" hidden style="margin:4px 0 14px"><table><thead><tr><th>Class</th><th>Has ' + esc(x[0]) + '</th><th class="r">Out of</th><th>First day</th><th>Last day</th><th>Marks entry until</th></tr></thead><tbody>' +
+          classes.map(function(c){ var p = (d.per || {})[c] || {}, dis = (p.off ? ' disabled' : '') + ro, at = ' data-e="' + i + '" data-c="' + esc(c) + '"';
+            return '<tr><td><b>' + cn(c) + '</b></td><td><input type="checkbox" class="exp-on"' + at + (p.off ? '' : ' checked') + (own ? '' : ' disabled') + ' aria-label="' + cn(c) + ' has ' + esc(x[0]) + '"></td>' +
+              '<td class="r"><input type="number" min="1" class="exp-tot num"' + at + ' placeholder="' + x[1] + '" value="' + (p.total || '') + '"' + dis + ' style="width:80px;text-align:right" aria-label="Out of, ' + cn(c) + '"></td>' +
+              ['from','to','by'].map(function(k){ return '<td><input type="date" class="exp-' + k + '"' + at + ' value="' + (p[k] || '') + '"' + dis + ' aria-label="' + ({from:'First day',to:'Last day',by:'Marks entry until'})[k] + ', ' + cn(c) + '"></td>'; }).join('') + '</tr>'; }).join('') +
+        '</tbody></table><p class="sub">Leave a box empty to use the exam\u2019s own value above' + (d.from ? ' (' + exDates({ from:d.from, to:d.to }) + (d.by ? ', marks until ' + sDate(d.by) : '') + ')' : '') + '.</p></div></div>'; }).join('') +
       (own ? '<div class="row"><button class="btn" data-a="exadd">Add exam</button></div>' : '') +
       '<div class="fields"><label class="field" for="ex-pass">Pass mark in every subject (%)<input id="ex-pass" type="number" min="1" max="100" value="' + PASS + '"' + (own ? '' : ' readonly') + '></label></div>' +
       (own ? '<div class="row" style="justify-content:flex-end"><button class="btn" data-a="exundo">Undo changes</button><button class="btn btn-primary" data-a="exsave">Save exams</button></div>' : '') + '</div>'; }
@@ -1856,18 +1879,21 @@ button,select,input{font:inherit;color:inherit}
     return rows.sort(function(a,b){ return (a.pos || 999) - (b.pos || 999) || a.s.name.localeCompare(b.s.name); });
   }
   VIEWS.results = function(){
-    var e = S.resExam, o = OUT(e), u = S.resClass, un = uName(u), subs = subjectsOf(gOf(u)), stu = stuIn(u);
+    var fc = EXAMS.filter(function(x){ return exFor(x[0], gOf(S.resClass)); });
+    if (!fc.length) return '<div class="toolbar">' + sel('f-rescls','rescls', unitOpts(), S.resClass, 'Section') + '</div><div class="empty">' + uName(S.resClass) + ' has no exams. Choose its exams in Settings, Exams and pass mark.</div>';
+    if (!exFor(S.resExam, gOf(S.resClass))) S.resExam = fc[0][0];
+    var e = S.resExam, o = OUT(e), u = S.resClass, ef = exFor(e, gOf(u)), un = uName(u), subs = subjectsOf(gOf(u)), stu = stuIn(u);
     var done = subs.filter(function(x){ return stu.some(function(s){ return mk(s, e, x) !== null; }); });
     var rows = resRows(u, e), withPct = rows.filter(function(r){ return r.pct !== null; });
     var avg = withPct.length ? Math.round(withPct.reduce(function(a,r){ return a + r.pct; }, 0) / withPct.length) : null;
     var passed = withPct.filter(function(r){ return r.pct >= PASS && !r.failed.length; }).length, first = rows.filter(function(r){ return r.pos === 1; })[0];
     var shown = rows.filter(function(r){ return match('res', r.s.name + ' ' + r.s.father); });
-    return '<div class="toolbar">' + sel('f-resexam','resexam', EXAMS.map(function(x){ return [x[0], x[0] + ' \u00b7 2026-27 (out of ' + x[1] + ')']; }), e, 'Exam') + sel('f-rescls','rescls', unitOpts(), u, 'Section') + search('res', 'Student name') +
+    return '<div class="toolbar">' + sel('f-resexam','resexam', fc.map(function(x){ return [x[0], x[0] + ' \u00b7 2026-27 (out of ' + exFor(x[0], gOf(u)).total + ')']; }), e, 'Exam') + sel('f-rescls','rescls', unitOpts(), u, 'Section') + search('res', 'Student name') +
         '<span class="spacer"></span><button class="btn" data-a="sendres"' + (withPct.length ? '' : ' disabled') + '>Send result cards</button><button class="btn btn-primary" data-a="resprint" data-v="' + withPct.length + '"' + (withPct.length ? '' : ' disabled') + '>Print result cards (' + withPct.length + ')</button></div>' +
       '<div class="kpis">' + kpi('Subjects entered', done.length + ' / ' + subs.length, done.length < subs.length ? 'Waiting: ' + subs.filter(function(x){ return done.indexOf(x) < 0; }).join(', ') : 'All subjects in', done.length === subs.length ? 'ok' : 'warn') +
         kpi('Class average', avg === null ? '\u2014' : avg + '%', un) + kpi('Passed', withPct.length ? passed + ' / ' + withPct.length : '\u2014', 'Pass mark ' + PASS + '% in every subject') +
         kpi('First position', first ? esc(first.s.name) : '\u2014', first ? first.pct + '%' : '') + '</div>' +
-      '<div class="panel"><div class="row"><h2>Subjects \u00b7 ' + esc(e) + ' \u00b7 ' + esc(un) + '</h2></div><div class="tablewrap"><table><thead><tr><th>Subject</th><th>Teacher</th><th>Status</th><th class="r">Average</th><th></th></tr></thead><tbody>' +
+      '<div class="panel"><div class="row"><h2>Subjects \u00b7 ' + esc(e) + ' \u00b7 ' + esc(un) + '</h2><span class="sub">' + [exDates(ef), ef.by ? 'teachers enter marks until ' + sDate(ef.by) : ''].filter(Boolean).join(' \u00b7 ') + '</span></div><div class="tablewrap"><table><thead><tr><th>Subject</th><th>Teacher</th><th>Status</th><th class="r">Average</th><th></th></tr></thead><tbody>' +
         subs.map(function(x){ var t = SUBT[u] && SUBT[u][x] ? staffById(SUBT[u][x]) : null, vals = stu.map(function(s){ return mk(s, e, x); }).filter(function(v){ return v !== null; });
           return '<tr><td><b>' + esc(x) + '</b></td><td>' + (t ? esc(t.name) : '<span class="sub">None set</span>') + '</td><td>' + (vals.length ? pill('Entered \u00b7 ' + esc(t ? t.name : OWNER), 'p-ok') : pill('Not entered', 'p-warn')) + '</td>' +
             '<td class="r num">' + (vals.length ? Math.round(vals.reduce(function(a,v){ return a + v; }, 0) / vals.length * 10) / 10 + ' / ' + o : '\u2014') + '</td><td class="act"><button class="btn btn-sm" data-a="mkopen" data-v="' + esc(x) + '">' + (vals.length ? 'Open' : 'Enter marks') + '</button></td></tr>'; }).join('') +
@@ -2370,13 +2396,28 @@ button,select,input{font:inherit;color:inherit}
     else if (a === 'offday'){ var od = S.offDraft || (S.offDraft = { st: OFFDAYS.st.slice(), sf: OFFDAYS.sf.slice() }), ol = od[el.dataset.k], dn = +val; od[el.dataset.k] = ol.indexOf(dn) >= 0 ? ol.filter(function(x){ return x !== dn; }) : ol.concat([dn]); render(); }
     else if (a === 'offundo'){ S.offDraft = null; render(); }
     else if (a === 'offsave'){ if (S.offDraft){ if (S.offDraft.st.length > 3 || S.offDraft.sf.length > 3){ toast('At most 3 days off a week.'); return; } OFFDAYS = S.offDraft; S.offDraft = null; log('settings', 'Changed weekly holidays: students ' + OFFDAYS.st.map(function(d){ return WEEKDAYS[d]; }).join(', ') + '; staff ' + OFFDAYS.sf.map(function(d){ return WEEKDAYS[d]; }).join(', ')); } render(); toast('Weekly holidays saved. In this demo the registers stay as they are.'); }
+    else if (a === 'experopen'){ var pt = document.getElementById('exper' + val); pt.hidden = !pt.hidden; el.setAttribute('aria-expanded', String(!pt.hidden)); }
     else if (a === 'exadd') toast('In the app a new row opens: give the exam a name and the marks it is out of.');
     else if (a === 'exrem') toast('In the app the exam is removed when you press Save exams.');
     else if (a === 'exundo') render();
     else if (a === 'exsave'){ var en = [].slice.call(document.querySelectorAll('.ex-name')), eo = [].slice.call(document.querySelectorAll('.ex-out')), pv = +document.getElementById('ex-pass').value;
       if (!(pv >= 1 && pv <= 100)){ toast('Pass mark must be from 1 to 100.'); return; }
       if (en.some(function(x, i){ return !x.value.trim() || !(+eo[i].value >= 1); })){ toast('Every exam needs a name and marks out of.'); return; }
-      eo.forEach(function(x, i){ EXAMS[i][1] = +x.value; }); if (pv !== PASS){ log('settings', 'Pass mark changed from ' + PASS + '% to ' + pv + '%'); PASS = pv; } render(); toast('Exams saved.'); }
+      var q = function(c){ return [].slice.call(document.querySelectorAll(c)); }, ef = q('.ex-from'), et = q('.ex-to'), eb = q('.ex-by'), nx = {};
+      EXAMS.forEach(function(x, i){ var per = {};
+        classes.forEach(function(c){ var g = function(k){ var el = document.querySelector('.exp-' + k + '[data-e="' + i + '"][data-c="' + c + '"]'); return el ? (k === 'on' ? el.checked : el.value) : ''; }, p = {};
+          if (!g('on')) p.off = true; else { if (+g('tot')) p.total = +g('tot'); ['from','to','by'].forEach(function(k){ if (g(k)) p[k] = g(k); }); }
+          if (Object.keys(p).length) per[c] = p; });
+        nx[x[0]] = { from: ef[i].value, to: et[i].value, by: eb[i].value, per: per }; });
+      var old = EXD; EXD = nx; var tots = eo.map(function(x){ return +x.value; }), tot0 = EXAMS.map(function(x){ return x[1]; }); EXAMS.forEach(function(x, i){ x[1] = tots[i]; });
+      var chk = function(w, where){ if ((w.to || w.by) && !w.from) return w.name + where + ': set the first day of the exam too.'; if (w.to && w.to < w.from) return w.name + where + ': the last day is before the first day.'; if (w.by && w.by < (w.to || w.from)) return w.name + where + ': the last day for marks must be on or after the last day of the exam.'; return ''; };
+      var bad = '';
+      [''].concat(classes).forEach(function(c){ if (bad) return; var l = EXAMS.map(function(x){ return c ? exFor(x[0], c) : exFor(x[0], '__all'); }).filter(Boolean), where = c ? ' (' + cn(c) + ')' : '';
+        l.forEach(function(w){ if (!bad) bad = chk(w, where); }); var dd = l.filter(function(w){ return w.from; });
+        for (var j = 1; j < dd.length && !bad; j++) if (dd[j].from <= (dd[j-1].to || dd[j-1].from)) bad = dd[j].name + ' starts before ' + dd[j-1].name + ' ends' + where + '. Keep the exams in order, or change the dates.'; });
+      if (bad){ EXD = old; EXAMS.forEach(function(x, i){ x[1] = tot0[i]; }); toast(bad); return; }
+      log('settings', 'Exams updated: ' + EXAMS.map(function(x){ var w = exFor(x[0], '__all'); return x[0] + ' (' + x[1] + (exDates(w) ? ', ' + exDates(w) : '') + (w.by ? ', marks by ' + sDate(w.by) : '') + ')'; }).join(', '));
+      if (pv !== PASS){ log('settings', 'Pass mark changed from ' + PASS + '% to ' + pv + '%'); PASS = pv; } render(); toast('Exams saved.'); }
     else if (a === 'staffseg'){ S.staffTab = val; S.page = {}; render(); }
     else if (a === 'staffback'){ var bu = staffById(val); delete bu.left; log('staff', bu.name + ' is back on the staff'); render(); toast(bu.name + ' is back on the staff.'); }
     else if (a === 'staffpin'){ var pu = staffById(val); openModal('Teacher app login', '<p><b>' + esc(pu.name) + '</b> signs in to the teacher app with their mobile number and a PIN.</p><p class="sub">Demo: in the app a new 6-digit PIN is made here, to give to the teacher.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>'); }
@@ -2494,6 +2535,9 @@ button,select,input{font:inherit;color:inherit}
     // finance
     else if (a === 'plper'){ S.plPer = val; render(); }
   });
+  // class-wise exams: a class that does not sit the exam has nothing else to fill in
+  document.addEventListener('change', function(ev){ var t = ev.target; if (!t.classList || !t.classList.contains('exp-on')) return;
+    t.closest('tr').querySelectorAll('input:not(.exp-on)').forEach(function(x){ x.disabled = !t.checked; }); });
   document.addEventListener('change', function(e){
     var el = e.target;
     if (el.classList.contains('an-who')){ annDraft(); render(); return; }

@@ -237,6 +237,19 @@ button{cursor:pointer}
   units().forEach(function(k){ SUBT[k] = {}; });
   function subjectsOf(c){ return SUBJ[c] || []; }
   var EXAMS = [['Monthly test',25],['Mid-term',100],['Final',100]];
+  // exam dates, as in the app: each exam's first and last day and the last day teachers may enter marks; a class can differ (per)
+  var EXD = { 'Monthly test': { from:'2026-09-14', to:'2026-09-16', by:'2026-09-26', per:{} },
+    'Mid-term': { from:'2026-11-16', to:'2026-11-24', by:'2026-12-05', per:{ Nursery:{ from:'2026-11-17', to:'2026-11-21' }, KG:{ from:'2026-11-17', to:'2026-11-21' } } },
+    'Final': { from:'2027-03-08', to:'2027-03-20', by:'2027-03-31', per:{} } };
+  var MON3 = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function sDate(d){ return +d.slice(8) + ' ' + MON3[+d.slice(5,7) - 1] + ' ' + d.slice(0,4); }
+  // the exam as one class sits it, or null when that class does not have it
+  function exFor(e, c){ var x = EXD[e] || { per:{} }, p = (x.per || {})[c] || {}, t = EXAMS.filter(function(y){ return y[0] === e; })[0];
+    return p.off ? null : { name:e, total: p.total || (t ? t[1] : 100), from: p.from || x.from || '', to: p.to || x.to || '', by: p.by || x.by || '' }; }
+  function exDates(w){ if (!w.from) return ''; if (!w.to || w.to === w.from) return sDate(w.from); return w.from.slice(0,4) === w.to.slice(0,4) ? sDate(w.from).slice(0,-5) + ' \u2013 ' + sDate(w.to) : sDate(w.from) + ' \u2013 ' + sDate(w.to); }
+  function marksOpen(w, today){ if (w.from && today < w.from) return { open:false, why:'Marks open on ' + sDate(w.from) + ', when ' + w.name + ' starts.' };
+    if (w.by && today > w.by) return { open:false, why:'Marks entry for ' + w.name + ' closed on ' + sDate(w.by) + '. To change a mark, ask the school office.' };
+    return { open:true, why: w.by ? 'Enter marks by ' + sDate(w.by) + '.' : '' }; }
   var FEE_TYPES = [['tuition','Monthly tuition'],['fine','Late fine'],['exam','Examination fee'],['admission','Admission / enrolment fee'],['board','Board exam fee'],['annual','Annual charges'],['other','Other']];
   var EXP_CATS = [['salaries','Salaries'],['rent','Building rent'],['utilities','Utilities'],['maintenance','Maintenance & repairs'],['supplies','Stationery & supplies'],['transport','Transport'],['events','Events & functions'],['other','Other']];
   var MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -477,20 +490,24 @@ button{cursor:pointer}
   function sheetIn(k, e, x){ return stuIn(k).some(function(s){ return rawMk(s, e, x) !== undefined; }); }
   function viewMarks(){
     var e = S.mkExam, o = OUT(e);
-    if (S.mkOpen){ var k = S.mkOpen.split('::')[0], x = S.mkOpen.split('::')[1], list = stuIn(k), had = sheetIn(k, e, x);
+    if (S.mkOpen){ var k = S.mkOpen.split('::')[0], x = S.mkOpen.split('::')[1], list = stuIn(k), had = sheetIn(k, e, x), wk = marksOpen(exFor(e, gOf(k)) || { name:e }, TODAY), lock = wk.open ? '' : wk.why;
       return '<button class="btn" data-a="mkback">\u2190 Back to my subjects</button><form class="form" id="mk-form" novalidate><div class="row"><b>' + e + ' · ' + esc(x) + ' · ' + uName(k) + '</b><span class="sub">Out of ' + o + (had ? ' · entered by ' + esc(S.user.name) : '') + '</span></div>' +
-        '<p class="sub">Type the marks for each student. Type AB if they missed the exam.</p><div class="reg">' + list.map(function(s, i){ var dk = S.mkOpen + ':' + e + ':' + s.id, v = S.mkDraft[dk] !== undefined ? S.mkDraft[dk] : rawMk(s, e, x) === undefined ? '' : String(rawMk(s, e, x)), t = v.trim().toUpperCase(), wrong = t !== '' && t !== 'AB' && !(+t >= 0 && +t <= o);
+        (lock ? banner(lock, 'p-warn') : '<p class="sub">Type the marks for each student. Type AB if they missed the exam.</p>') + '<div class="reg">' + list.map(function(s, i){ var dk = S.mkOpen + ':' + e + ':' + s.id, v = S.mkDraft[dk] !== undefined ? S.mkDraft[dk] : rawMk(s, e, x) === undefined ? '' : String(rawMk(s, e, x)), t = v.trim().toUpperCase(), wrong = t !== '' && t !== 'AB' && !(+t >= 0 && +t <= o);
           return '<label class="reg-row' + (t === 'AB' ? ' m-L' : wrong ? ' m-A' : '') + '" for="mk-' + s.id + '"><span class="sub num" style="width:26px">' + (i + 1) + '</span><span class="nm"><b>' + esc(s.name) + '</b><span class="sub"> · ' + esc(s.father) + '</span></span>' +
-            '<input class="mark num" id="mk-' + s.id + '" data-sid="' + s.id + '" inputmode="decimal" value="' + esc(v) + '" aria-label="Marks of ' + esc(s.name) + ' out of ' + o + '"><span class="sub num" style="width:44px">/ ' + o + '</span></label>'; }).join('') + '</div>' +
+            '<input class="mark num" id="mk-' + s.id + '" data-sid="' + s.id + '" inputmode="decimal" value="' + esc(v) + '"' + (lock ? ' readonly' : '') + ' aria-label="Marks of ' + esc(s.name) + ' out of ' + o + '"><span class="sub num" style="width:44px">/ ' + o + '</span></label>'; }).join('') + '</div>' +
         (S.mkErr ? banner(S.mkErr, 'p-bad') : '') + (S.mkState === 'queued' ? banner('Saved on this phone. It will be sent as soon as the internet is back.', 'p-warn') : S.mkState === 'saved' ? banner('Marks saved.', 'p-ok') : '') +
-        '<button class="btn btn-primary" type="submit">' + (had ? 'Save changes' : 'Save marks') + '</button></form>';
+        (lock ? '' : '<button class="btn btn-primary" type="submit">' + (had ? 'Save changes' : 'Save marks') + '</button>') + '</form>';
     }
     var P = pairs().sort(function(a, b){ return a.split('::')[1] < b.split('::')[1] ? -1 : a.split('::')[1] > b.split('::')[1] ? 1 : uName(a.split('::')[0]) < uName(b.split('::')[0]) ? -1 : 1; });
     return '<label class="field" for="tm-x">Exam<select id="tm-x" data-a="mkexam">' + EXAMS.map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === e ? ' selected' : '') + '>' + x[0] + ' · 2026-27 (out of ' + x[1] + ')</option>'; }).join('') + '</select></label>' +
+      (function(){ var w0 = exFor(e, '1') || { name:e }, w = marksOpen(w0, TODAY), d = exDates(w0); return d || w.why ? banner((d ? '<b>' + e + ': ' + d + '.</b> ' : '') + w.why, w.open ? 'p-info' : 'p-warn') : ''; })() +
       '<div class="panel"><h2>My subjects</h2>' + (P.length ? P.map(function(p){ var k = p.split('::')[0], x = p.split('::')[1], d = sheetIn(k, e, x), q = S.queue.some(function(z){ return z.type === 'marks' && z.key === p + ':' + e; });
-        return '<div class="row line"><span><b>' + esc(x) + '</b> <span class="sub">' + uName(k) + '</span></span><span>' + (d ? pill(q ? 'Waiting to sync' : 'Entered', q ? 'p-warn' : 'p-ok') : pill('Not entered', 'p-warn')) + ' <button class="btn btn-sm btn-primary" data-a="mkopen" data-v="' + esc(p) + '">' + (d ? 'Open' : 'Enter') + '</button></span></div>'; }).join('')
+        var ef = exFor(e, gOf(k)), e0 = exFor(e, '1') || ef; if (!ef) return '<div class="row line"><span><b>' + esc(x) + '</b> <span class="sub">' + uName(k) + '</span></span><span class="sub">No ' + e + ' for this class</span></div>';
+        var w = marksOpen(ef, TODAY), dif = e0 && (exDates(ef) !== exDates(e0) || ef.by !== e0.by || ef.total !== e0.total);
+        return '<div class="row line"><span><b>' + esc(x) + '</b> <span class="sub">' + uName(k) + '</span>' + (dif ? '<div class="sub">' + [exDates(ef), 'out of ' + ef.total, ef.by ? 'marks by ' + ef.by.slice(8) + '/' + ef.by.slice(5,7) : ''].filter(Boolean).join(' · ') + '</div>' : '') + '</span><span>' +
+          (!w.open && !d ? pill(ef.from && TODAY < ef.from ? 'Opens ' + ef.from.slice(8) + '/' + ef.from.slice(5,7) : 'Closed', 'p-info') : d ? pill(q ? 'Waiting to sync' : 'Entered', q ? 'p-warn' : 'p-ok') : pill('Not entered', 'p-warn')) + ' <button class="btn btn-sm' + (w.open ? ' btn-primary' : '') + '" data-a="mkopen" data-v="' + esc(p) + '">' + (d || !w.open ? 'Open' : 'Enter') + '</button></span></div>'; }).join('')
         : banner('No subjects are given to you yet. The school office sets subject teachers on the Subjects page.', 'p-info')) + '</div>' +
-      myCT().map(function(k){ return classResult(k, e); }).join('');
+      myCT().filter(function(k){ return exFor(e, gOf(k)); }).map(function(k){ return classResult(k, e); }).join('');
   }
   function classResult(k, e){
     var o = OUT(e), subs = subjectsOf(gOf(k)), missing = subs.filter(function(x){ return !sheetIn(k, e, x); });
@@ -623,6 +640,7 @@ button{cursor:pointer}
     }
     if (f.id === 'mk-form'){
       var e0 = S.mkExam, o = OUT(e0), k = S.mkOpen.split('::')[0], x = S.mkOpen.split('::')[1], bad = [], vals = [];
+      if (!marksOpen(exFor(e0, gOf(k)) || { name:e0 }, TODAY).open) return;
       stuIn(k).forEach(function(s, i){ var dk = S.mkOpen + ':' + e0 + ':' + s.id, raw = (S.mkDraft[dk] !== undefined ? S.mkDraft[dk] : rawMk(s, e0, x) === undefined ? '' : String(rawMk(s, e0, x))).trim().toUpperCase();
         if (raw !== '' && raw !== 'AB' && !(+raw >= 0 && +raw <= o)){ bad.push(i + 1); return; } vals.push([s, raw === '' ? undefined : raw === 'AB' ? 'AB' : +raw]); });
       if (bad.length){ S.mkErr = bad.length + ' mark' + (bad.length > 1 ? 's are' : ' is') + ' wrong (row ' + bad.join(', ') + '). Use a number from 0 to ' + o + ', or AB.'; render(); return; }
