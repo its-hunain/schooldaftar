@@ -1578,24 +1578,64 @@ button,select,input{font:inherit;color:inherit}
       ]), list, {});
   };
 
+  // the app's Fees page: one month at a time, a student's late fine on the same row as the tuition, Collect plus a ⋯ menu
+  function rollNo(s){ return s.roll || (9000 + s.id); }
+  function itemMonth(i){ return i.t ? i.t.m : CUR; }
   VIEWS.fees = function(){
-    var base = allItems().filter(function(i){ return (S.feeType === 'all' || i.type === S.feeType) && inCls(i.s, S.feeClass) && match('fees', i.s.name + ' ' + i.label); });
-    var rows = base.filter(function(i){ return S.feeStatus === 'all' || (S.feeStatus === 'due' ? !i.paid : i.paid); });
-    var col = base.filter(function(i){ return i.paid; }).reduce(function(a,i){ return a + i.amount; },0), pend = base.filter(function(i){ return !i.paid; }).reduce(function(a,i){ return a + i.amount; },0);
-    var defs = dueHolders().filter(function(s){ return owed(s, S.feeType) > 0 && inCls(s, S.feeClass); });
-    return '<div class="kpis">' + kpi('Collected', mfmt(col), Math.round(col/Math.max(col+pend,1)*100) + '% of ' + mfmt(col+pend)) + kpi('Pending', mfmt(pend), base.filter(function(i){ return !i.paid; }).length + ' fee items', 'warn') + kpi('Students with dues', defs.length, S.feeType === 'all' ? 'Any fee type' : typeName(S.feeType)) + kpi('Rules', 'Due ' + ordinal(FEESET.due), 'Late fine Rs ' + mnf(FEESET.fine) + ' · sibling ' + FEESET.sib + '% off' + (canSee('settings') ? ' <button class="btn btn-sm" style="margin-left:4px" data-a="go" data-v="settings">Change</button>' : '')) + '</div>' +
-      '<div class="toolbar">' + search('fees', 'Student or fee name') + sel('f-ftype','feetype', [['all','All fee types']].concat(FEE_TYPES), S.feeType, 'Fee type') + sel('f-fcls','feecls', filterOpts(), S.feeClass, 'Class') + sel('f-fst','feest', [['due','Due'],['paid','Paid'],['all','All']], S.feeStatus, 'Status') +
-        '<span class="spacer"></span>' + exportBtns('fee report') + '<button class="btn" data-a="remind"' + (defs.length ? '' : ' disabled') + '>Send reminders (' + defs.length + ')</button>' +'<button class="btn" data-a="challans">Print challans</button><button class="btn btn-primary" data-a="feeadd">Add a fee</button></div>' +
+    if (S.feeMonth == null) S.feeMonth = CUR;
+    if (!S.feeSt) S.feeSt = 'all';
+    var mo = S.feeMonth, list = allItems().filter(function(i){ return itemMonth(i) === mo; });
+    // a late fine joins its tuition row when both are due or both are paid
+    var used = {}, rows = [];
+    list.filter(function(i){ return i.type === 'tuition'; }).forEach(function(t){
+      var fi = list.filter(function(x){ return x.fine && x.s === t.s && !used[x.key] && !!x.paid === !!t.paid; })[0];
+      if (fi) used[fi.key] = 1;
+      rows.push({ it:t, fine:fi });
+    });
+    list.filter(function(i){ return i.type !== 'tuition' && !used[i.key]; }).forEach(function(x){ rows.push({ it:x }); });
+    var total = function(r){ return r.it.amount + (r.fine ? r.fine.amount : 0); };
+    var billed = list.reduce(function(a,i){ return a + i.amount; }, 0), paid = list.filter(function(i){ return i.paid; }).reduce(function(a,i){ return a + i.amount; }, 0);
+    var owedL = list.filter(function(i){ return !i.paid; }), owedStu = {}; owedL.forEach(function(i){ owedStu[i.s.id] = 1; });
+    var shown = rows.filter(function(r){ var i = r.it; return (S.feeType === 'all' || i.type === S.feeType || (r.fine && S.feeType === 'fine')) && inCls(i.s, S.feeClass) && match('fees', i.s.name + ' ' + rollNo(i.s) + ' ' + i.label) && (S.feeSt === 'all' || (S.feeSt === 'due' ? !i.paid : i.paid)); })
+      .sort(function(a,b){ return rollNo(a.it.s) - rollNo(b.it.s); });
+    var overdue = mo < CUR || true;
+    return '<div class="toolbar">' + sel('f-fmo','feemo', [[CUR, MNL[CUR] + ' 2026 (this month)']], mo, 'Month') +
+        '<span class="spacer"></span><button class="btn" data-a="feeadd">Add a charge</button><button class="btn" data-a="challans">Print challans</button></div>' +
+      '<div class="kpis">' + kpi('Billed, ' + MNL[mo] + ' 2026', mfmt(billed), list.length + ' fee items') + kpi('Collected', mfmt(paid), billed ? Math.round(paid / billed * 100) + '%' : '\u2014', 'ok') +
+        kpi('Still due', mfmt(billed - paid), Object.keys(owedStu).length + ' students', 'warn') + kpi('Rules', 'Due ' + ordinal(FEESET.due), 'Late fine Rs ' + mnf(FEESET.fine) + ' \u00b7 sibling ' + FEESET.sib + '% off') + '</div>' +
+      '<p class="sub">Fees are made on their own every month (with concessions), new admissions included. After the ' + ordinal(FEESET.due) + ', unpaid fees get the late fine of Rs ' + mnf(FEESET.fine) + ' once. Waive a fine from the \u22ef on its row. To let a student off a month\u2019s tuition, the owner edits it to 0.</p>' +
+      '<div class="toolbar">' + search('fees', 'Student, roll no. or fee') + sel('f-fcls','feecls', filterOpts(), S.feeClass, 'Class') + '<span class="spacer"></span>' + exportBtns('Fees ' + MNL[mo] + ' 2026') +
+        sel('f-ftype','feetype', [['all','All fee types']].concat(FEE_TYPES), S.feeType, 'Fee type') +
+        '<div class="field">Status<div class="seg" role="group" aria-label="Status">' + [['all','All'],['due','Due'],['paid','Paid']].map(function(x){ return '<button type="button" data-a="feeseg" data-v="' + x[0] + '" aria-pressed="' + (S.feeSt === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div></div>' +
       table('fees', [
-        {k:'name',label:'Student',v:function(i){ return i.s.name; },h:function(i){ return '<b>' + esc(i.s.name) + '</b>' + (i.s.status ? ' ' + pill('Passed out', 'p-info') : ''); }},
-        {k:'cls',label:'Class',v:function(i){ return sName(i.s); }},
-        {k:'type',label:'Type',v:function(i){ return typeName(i.type); }},
-        {k:'label',label:'Fee',v:function(i){ return i.label; }},
-        {k:'amt',label:'Amount',r:1,v:function(i){ return i.amount; },h:function(i){ return mnf(i.amount); }},
-        {k:'st',label:'Status',v:function(i){ return i.paid ? 1 : 0; },h:function(i){ return i.paid ? pill('Paid','p-ok') : pill(i.t && (i.t.m < CUR || i.fine) ? 'Overdue' : 'Due', i.t && (i.t.m < CUR || i.fine) ? 'p-bad' : 'p-warn'); }},
-        {k:'x',label:'',act:1,h:function(i){ return (i.paid ? '<button class="btn btn-sm" data-a="unpay" data-v="' + i.key + '">Undo</button>' : '<button class="btn btn-sm btn-primary" data-a="pay" data-v="' + i.key + '">Collect</button>' + (i.fine ? '<button class="btn btn-sm" data-a="waive" data-v="' + i.key + '">Waive</button>' : '')) + (i.c ? '<button class="btn btn-sm" data-a="chedit" data-v="' + i.key + '">Edit</button><button class="btn btn-sm btn-danger" data-a="chdel" data-v="' + i.key + '">Delete</button>' : ''); }}
-      ], rows);
+        {k:'name',label:'Student',v:function(r){ return r.it.s.name; },h:function(r){ return '<b>' + esc(r.it.s.name) + '</b>' + (r.it.s.status ? ' ' + pill('Passed out', 'p-info') : '') + '<div class="sub">roll no ' + rollNo(r.it.s) + '</div>'; }},
+        {k:'adm',label:'Roll No',v:function(r){ return rollNo(r.it.s); },h:function(r){ return '<span class="num">' + rollNo(r.it.s) + '</span>'; }},
+        {k:'cls',label:'Class',v:function(r){ return sName(r.it.s); }},
+        {k:'label',label:'Fee',v:function(r){ return r.it.label.replace(/ \(.*\)$/, '') + (r.fine ? ' + late fine' : ''); },h:function(r){ var c = r.it.type === 'tuition' ? concOf(r.it.s) : null; return esc(MNL[itemMonth(r.it)] && r.it.type === 'tuition' ? MNL[itemMonth(r.it)] + ' 2026 tuition' : r.it.label) + (c ? '<div class="sub" style="color:var(--info)">' + esc(c.label) + ' off (fee ' + mnf(r.it.s.fee) + ')</div>' : '') + (r.fine ? '<div class="sub">' + mnf(r.it.amount) + ' tuition + ' + mnf(r.fine.amount) + ' late fine</div>' : ''); }},
+        {k:'amt',label:'Amount',r:1,v:total,h:function(r){ return mnf(total(r)); }},
+        {k:'st',label:'Status',v:function(r){ return r.it.paid ? 1 : 0; },h:function(r){ var i = r.it; return i.paid ? pill('Paid','p-ok') : pill(overdue ? 'Overdue' : 'Due', overdue || i.fine ? 'p-bad' : 'p-warn'); }},
+        {k:'x',label:'',act:1,h:function(r){ var i = r.it; if (i.paid) return ''; return '<button class="btn btn-sm btn-primary" data-a="pay" data-v="' + i.key + '">Collect</button><button type="button" class="btn btn-sm more-dots" data-a="feemore" data-v="' + i.key + '" data-f="' + (r.fine ? r.fine.key : '') + '" aria-label="More for ' + esc(i.s.name) + ', ' + esc(i.label) + '" aria-haspopup="menu">\u22ef</button>'; }}
+      ], shown);
   };
+  // the ⋯ menu of a fee row, as in the app: opens beside the button, closes on a click elsewhere, Escape or scroll
+  function closeMore(){ var m = document.getElementById('more-menu'); if (m) m.remove(); }
+  function openMore(btn){
+    closeMore();
+    var it = allItems().filter(function(i){ return i.key === btn.dataset.v; })[0], fi = btn.dataset.f ? allItems().filter(function(i){ return i.key === btn.dataset.f; })[0] : null;
+    if (!it) return;
+    var b = '<button class="btn btn-sm" data-a="challans">Print challan</button>';
+    if (it.fine) b += '<button class="btn btn-sm" data-a="waive" data-v="' + it.key + '">Waive fine</button>';
+    if (fi) b += '<button class="btn btn-sm" data-a="waive" data-v="' + fi.key + '">Waive late fine (Rs ' + mnf(fi.amount) + ')</button>';
+    if (it.c) b += '<button class="btn btn-sm" data-a="chedit" data-v="' + it.key + '">Edit charge</button><button class="btn btn-sm btn-danger" data-a="chdel" data-v="' + it.key + '">Delete charge</button>';
+    var m = document.createElement('div'); m.id = 'more-menu'; m.className = 'more-menu'; m.setAttribute('role', 'menu'); m.innerHTML = b;
+    document.body.appendChild(m);
+    var r = btn.getBoundingClientRect(), up = r.bottom + m.offsetHeight + 8 > window.innerHeight;
+    m.style.right = (window.innerWidth - r.right) + 'px'; m.style.top = (up ? r.top - m.offsetHeight - 4 : r.bottom + 4) + 'px';
+    var first = m.querySelector('button'); if (first) first.focus();
+  }
+  document.addEventListener('mousedown', function(e){ var m = document.getElementById('more-menu'); if (m && !m.contains(e.target) && !(e.target.closest && e.target.closest('[data-a="feemore"]'))) closeMore(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeMore(); });
+  window.addEventListener('scroll', closeMore, true); window.addEventListener('resize', closeMore);
 
   VIEWS.expenses = function(){
     var isAcc = S.user && S.user.role === 'accountant';
@@ -1826,6 +1866,8 @@ button,select,input{font:inherit;color:inherit}
     if (el.classList.contains('overlay') && e.target.closest('[data-stop]')) return;
     var a = el.dataset.a, val = el.dataset.v;
     if (a === 'go') go(val);
+    else if (a === 'feemore'){ var mm = document.getElementById('more-menu'); if (mm && mm.dataset.for === val){ closeMore(); } else { openMore(el); var m2 = document.getElementById('more-menu'); if (m2) m2.dataset.for = val; } return; }
+    else if (a === 'feeseg'){ S.feeSt = val; S.page.fees = 0; render(); }
     else if (a === 'dashmore'){ DASH_MORE = !DASH_MORE; try { localStorage.setItem('sd-dash-more', DASH_MORE ? '1' : '0'); } catch(e){} render(); }
     else if (a === 'setupfold'){ SETUP_OPEN = !SETUP_OPEN; try { localStorage.setItem('sd-setup-open', SETUP_OPEN ? '1' : '0'); } catch(e){} render(); }
     else if (a === 'fillcred'){ var wu = WEB_USERS[+val || 0]; S.lgEmail = wu.email; S.lgPass = wu.password; S.lgErr = ''; renderLogin(); }
@@ -2037,6 +2079,7 @@ button,select,input{font:inherit;color:inherit}
     if (a === 'colday'){ S.colDay = el.value; render(); return; }
     if (a === 'colm'){ S.colMethod = el.value; render(); return; }
     if (a === 'attm'){ S.attMonth = +el.value; var ds = schoolDays(S.attMonth); S.attDay = ds[ds.length-1]; render(); return; }
+    if (a === 'feemo'){ S.feeMonth = +el.value; S.page = {}; render(); return; }
     if (map[a]){ S[map[a]] = el.value; S.page = {}; render(); }
     else if (a === 'expm'){ S.expMonth = +el.value; S.page.exp = 1; render(); }
     else if (a === 'expc'){ S.expCat = el.value; S.page.exp = 1; render(); }
