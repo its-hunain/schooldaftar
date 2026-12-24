@@ -1715,30 +1715,22 @@ button,select,input{font:inherit;color:inherit}
   function classFee(c){ if (CFEE[c] == null){ var n = {}; students.filter(function(s){ return s.cls === c; }).forEach(function(s){ n[s.fee] = (n[s.fee] || 0) + 1; }); CFEE[c] = +Object.keys(n).sort(function(a,b){ return n[b] - n[a]; })[0] || 0; } return CFEE[c]; }
   VIEWS.classes = function(){
     var U = units(), teachers = STAFF.filter(function(u){ return !u.left && u.role === 'teacher'; }), missing = U.filter(function(k){ return !ctName(k); });
-    var rows = U.filter(function(k){ return match('ct', uName(k) + ' ' + (ctName(k) || '')); });
     var inp = 'border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface);color:var(--ink);font:inherit';
-    return '<div class="kpis">' + kpi('Classes', classes.length, U.length + ' sections') + kpi('Students', students.length, 'Studying now') + '</div>' +
+    // each section's class teacher is picked in the class's own row, and saved with Save classes (as in the app)
+    var ctSel = function(c){ var L = SECTIONS[c]; return '<div style="display:flex;flex-direction:column;gap:4px">' + L.map(function(x){ var k = c + '|' + x;
+      return '<label style="display:flex;align-items:center;gap:6px">' + (L.length > 1 ? '<span class="sub" style="width:14px">' + x + '</span>' : '') + '<select class="cls-ct" data-u="' + esc(k) + '" aria-label="Class teacher of ' + uName(k) + '" style="' + inp + ';min-width:190px;border-color:' + (ctName(k) ? 'var(--line)' : 'var(--warn)') + '"><option value="">Not assigned</option>' +
+        teachers.map(function(u){ return '<option value="' + u.id + '"' + (CT[k] === u.id ? ' selected' : '') + '>' + esc(u.name) + (u.subject ? ' \u00b7 ' + esc(u.subject) : '') + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div>'; };
+    return '<div class="kpis">' + kpi('Classes', classes.length, U.length + ' sections') + kpi('Students', students.length, 'Studying now') +
+      kpi('With a class teacher', (U.length - missing.length) + ' / ' + U.length, missing.length ? 'Not yet: ' + missing.map(uName).join(', ') : 'All sections covered', missing.length ? 'warn' : 'ok') + '</div>' +
       '<div class="panel"><div class="row"><h2>Classes and sections</h2><button class="btn" data-a="clsadd">Add class</button></div>' +
-        '<p class="sub">Top to bottom is the order used everywhere, and the order of promotion: drag \u22ee\u22ee to change it, then Save. Sections are letters, for example \u201cA, B\u201d. The monthly fee fills in for new students; each student can still have their own fee.</p>' +
-        '<div class="tablewrap"><table><thead><tr><th></th><th>Class name</th><th>Sections</th><th class="r">Monthly fee (Rs)</th><th class="r">Students</th><th></th></tr></thead><tbody>' +
+        '<p class="sub">Top to bottom is the order used everywhere, and the order of promotion: drag \u22ee\u22ee to change it, then Save. Sections are letters, for example \u201cA, B\u201d. The monthly fee fills in for new students; each student can still have their own fee. Each section\u2019s class teacher takes its attendance in the teacher app.</p>' +
+        '<div class="tablewrap"><table><thead><tr><th></th><th>Class name</th><th>Sections</th><th>Class teacher</th><th class="r">Monthly fee (Rs)</th><th class="r">Students</th><th></th></tr></thead><tbody>' +
         classes.map(function(c){ var n = students.filter(function(s){ return s.cls === c; }).length;
           return '<tr><td style="width:28px;color:var(--muted);cursor:grab" aria-hidden="true">\u22ee\u22ee</td><td><input class="cls-name" data-c="' + esc(c) + '" value="' + esc(cn(c)) + '" style="' + inp + ';width:140px" aria-label="Class name"></td>' +
-            '<td><input class="cls-sec" data-c="' + esc(c) + '" value="' + SECTIONS[c].join(', ') + '" style="' + inp + ';width:90px" aria-label="Sections of ' + esc(cn(c)) + '"></td>' +
+            '<td><input class="cls-sec" data-c="' + esc(c) + '" value="' + SECTIONS[c].join(', ') + '" style="' + inp + ';width:90px" aria-label="Sections of ' + esc(cn(c)) + '"></td><td>' + ctSel(c) + '</td>' +
             '<td class="r"><input class="cls-fee num" data-c="' + esc(c) + '" inputmode="numeric" value="' + classFee(c) + '" style="' + inp + ';width:90px;text-align:right" aria-label="Monthly fee of ' + esc(cn(c)) + '"></td>' +
             '<td class="r num">' + n + '</td><td class="act"><button class="btn btn-sm btn-danger" data-a="clsdel" data-v="' + esc(c) + '"' + (n ? ' disabled title="Move its ' + n + ' students to another class first"' : '') + '>Remove</button></td></tr>'; }).join('') +
-        '</tbody></table></div><div class="row" style="justify-content:flex-end"><button class="btn btn-primary" data-a="clssave">Save classes</button></div></div>' +
-      '<div class="panel"><div class="row"><div><h2>Class teachers</h2><div class="sub">One row per section. Pick a teacher: it saves straight away, and that teacher sees the section in the teacher app.</div></div></div>' +
-        '<div class="kpis">' + kpi('With a class teacher', U.length - missing.length, 'Of ' + U.length + ' sections', 'ok') + kpi('Without a class teacher', missing.length, missing.length ? missing.map(uName).join(', ') : 'All sections covered', missing.length ? 'bad' : '') + kpi('Teachers', teachers.length, 'Some may handle more than one section') + '</div>' +
-        '<div class="toolbar">' + search('ct', 'Section or teacher') + '<span class="spacer"></span>' + exportBtns('Class teachers') + '</div>' +
-        table('ctt', [
-          {k:'c',label:'Section',v:function(k){ return U.indexOf(k); },h:function(k){ return '<b>' + uName(k) + '</b>'; }},
-          {k:'s',label:'Students',r:1,v:function(k){ return stuIn(k).length; }},
-          {k:'t',label:'Class teacher',v:function(k){ return ctName(k) || 'zz'; },h:function(k){
-            return '<select data-a="ctrow" data-c="' + esc(k) + '" aria-label="Class teacher of ' + uName(k) + '" style="' + inp + ';border-color:' + (ctName(k) ? 'var(--line)' : 'var(--warn)') + ';min-width:220px"><option value="">Not assigned</option>' +
-              teachers.map(function(u){ return '<option value="' + u.id + '"' + (CT[k] === u.id ? ' selected' : '') + '>' + esc(u.name) + ' \u00b7 ' + esc(u.subject || 'Teacher') + '</option>'; }).join('') + '</select>'; }},
-          {k:'o',label:'Also class teacher of',v:function(k){ return CT[k] ? ctOf(staffById(CT[k])).length : 0; },h:function(k){ if (!CT[k]) return '<span class="sub">\u2014</span>'; var o = ctOf(staffById(CT[k])).filter(function(x){ return x !== k; }); return o.length ? esc(o.map(uName).join(', ')) : '<span class="sub">Only this section</span>'; }},
-          {k:'a',label:'Attendance today',v:function(k){ var t = todayAtt(k); return t.p / Math.max(t.n,1); },h:function(k){ var t = todayAtt(k); return pill('Taken \u00b7 ' + t.p + ' / ' + t.n + ' present', 'p-ok'); }}
-        ], rows, {}) + '</div>';
+        '</tbody></table></div><div class="row" style="justify-content:flex-end"><button class="btn btn-primary" data-a="clssave">Save classes</button></div></div>';
   };
 
   VIEWS.classteachers = function(){
@@ -2368,7 +2360,10 @@ button,select,input{font:inherit;color:inherit}
       document.querySelectorAll('.cls-sec').forEach(function(inp){ var c = inp.dataset.c, L = inp.value.toUpperCase().split(/[^A-Z]+/).filter(Boolean); if (!L.length) L = ['A'];
         var dropped = SECTIONS[c].filter(function(x){ return L.indexOf(x) < 0 && stuIn(c + '|' + x).length; }); if (dropped.length){ bad = cn(c) + '-' + dropped[0] + ' still has students: move them to another section first.'; return; }
         if (L.join() !== SECTIONS[c].join()){ SECTIONS[c] = L; chg++; } });
-      if (bad){ toast(bad); return; } if (chg) log('classes', 'Classes saved (' + chg + ' change' + (chg === 1 ? '' : 's') + ')'); render(); toast(chg ? 'Classes saved.' : 'Nothing was changed.'); }
+      if (bad){ toast(bad); return; } if (chg) log('classes', 'Classes saved (' + chg + ' change' + (chg === 1 ? '' : 's') + ')');
+      document.querySelectorAll('.cls-ct').forEach(function(sl){ var k = sl.dataset.u, u = staffById(sl.value); if (SECTIONS[gOf(k)].indexOf(k.split('|')[1]) < 0 || (CT[k] || '') === sl.value) return; chg++;
+        if (u){ CT[k] = u.id; if (u.classes.indexOf(gOf(k)) < 0) u.classes.push(gOf(k)); } else delete CT[k];
+        log('classes', u ? u.name + ' is now the class teacher of ' + uName(k) : uName(k) + ' has no class teacher now'); }); render(); toast(chg ? 'Classes saved.' : 'Nothing was changed.'); }
     else if (a === 'clsadd') toast('In the app a new row appears at the bottom: type its name, sections and fee, then Save classes.');
     else if (a === 'subcopy') toast('In the app you pick the classes that should get the same ' + subjectsOf(S.subClass).length + ' subjects as ' + cn(S.subClass) + '.');
     else if (a === 'offday'){ var od = S.offDraft || (S.offDraft = { st: OFFDAYS.st.slice(), sf: OFFDAYS.sf.slice() }), ol = od[el.dataset.k], dn = +val; od[el.dataset.k] = ol.indexOf(dn) >= 0 ? ol.filter(function(x){ return x !== dn; }) : ol.concat([dn]); render(); }
