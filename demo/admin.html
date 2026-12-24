@@ -165,6 +165,11 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .cert .line{display:flex;gap:8px;border-bottom:1px dotted var(--line);padding:3px 0}
 .cert .line span{color:var(--muted);min-width:170px}
 .cert .line b{min-width:0}
+.photo-box{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0}
+.prof-acts{gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:6px}
+.prof-acts > .row{flex-wrap:wrap}
+.prof-acts > .row:last-child{margin-left:auto;justify-content:flex-end}
+.prof-acts > .row:first-child:empty{display:none}
 .prof{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;font-size:13px}
 .prof div{display:flex;flex-direction:column;gap:1px;border-bottom:1px solid var(--line);padding:5px 0}
 .prof span{font-size:11.5px;color:var(--muted);font-weight:600}
@@ -971,17 +976,32 @@ button,select,input{font:inherit;color:inherit}
   function dateWords(d){ var day = +d.slice(8), y = +d.slice(0,4), o = day <= 20 ? ORD[day] : day < 30 ? 'Twenty-' + ORD[day - 20].toLowerCase() : day === 30 ? 'Thirtieth' : 'Thirty-first';
     return o + ' ' + MNL[+d.slice(5,7) - 1] + ', Two Thousand' + (y % 100 ? ' ' + w99(y % 100) : ''); }
   function dLong(d){ return (+d.slice(8)) + ' ' + MNL[+d.slice(5,7) - 1] + ' ' + d.slice(0,4); }
+  // the student's exams, latest first, with the position in the section (as the app's pastResults)
+  function pastOf(s){ var u = uOf(s); return EXAMS.slice().reverse().map(function(x){ var r = resRows(u, x[0]).filter(function(y){ return y.s === s; })[0], all = resRows(u, x[0]).filter(function(y){ return y.pct !== null; });
+    return r && r.pct !== null ? { e: x[0], pct: r.pct, got: r.got, out: r.out, pos: r.pos, of: all.length } : null; }).filter(Boolean); }
+  function performer(p){ var g = gradeOf(p); return g === 'A+' ? ['Excellent','p-ok'] : g === 'A' ? ['Very good','p-ok'] : g === 'B' ? ['Good','p-info'] : g === 'C' ? ['Average','p-info'] : g === 'F' ? ['Weak, needs help','p-bad'] : ['Below average','p-warn']; }
   function profileHtml(s){
-    var left = !!s.status, c = left ? null : concOf(s), sib = left ? [] : sibsOf(s), mid = pctOf(s, 'Mid-term');
+    var role = S.user ? S.user.role : 'owner', money = role === 'owner' || role === 'accountant', office = role === 'owner' || role === 'admin';
+    var left = !!s.status, c = left ? null : concOf(s), sib = left ? [] : sibsOf(s), lateN = left ? 0 : lateDays(s, CUR).length;
     var F = function(l, v){ return '<div><span>' + l + '</span>' + v + '</div>'; };
-    return '<div class="row" style="justify-content:flex-start;gap:14px;flex-wrap:nowrap"><div class="bigav" aria-hidden="true">' + s.name.split(' ').map(function(w){ return w[0]; }).join('').slice(0,2) + '</div><div style="min-width:0"><div style="font-family:var(--display);font-size:18px;font-weight:700">' + esc(s.name) + '</div><div class="sub">' + (left ? esc(s.lastClass) + ' · ' + (s.status === 'passed' ? 'Passed out' : 'Left on ' + dLong(s.leftOn)) : sName(s) + ' · Adm. no S-' + ('00' + s.id).slice(-3)) + '</div></div></div>' +
-      '<div class="prof">' + F('Date of birth', s.dob ? dLong(s.dob) + ' <span class="sub">(' + ageOf(s.dob) + ' years)</span>' : '—') + F('Gender', s.girl ? 'Girl' : 'Boy') + F('B-Form number', '<span class="num">' + esc(s.bform || '—') + '</span>') + F('Admitted', ymLabel(s.admitted)) +
+    var past = office && !left ? pastOf(s) : [], outAll = past.reduce(function(x, r){ return x + r.out; }, 0), ov = outAll ? Math.round(past.reduce(function(x, r){ return x + r.got; }, 0) / outAll * 1000) / 10 : null;
+    var res = !office ? '' : '<div style="margin-top:14px"><div class="row"><b>Results and performance</b>' + (ov !== null ? '<span>Overall <b>' + ov + '%</b> ' + pill(performer(ov)[0], performer(ov)[1]) + '</span>' : '') + '</div>' +
+      (!past.length ? '<p class="sub">No exam marks yet.</p>' : '<p class="sub">' + past.length + ' exam' + (past.length > 1 ? 's' : '') + '; latest: ' + past[0].e + ' 2026-27, ' + sName(s) + ', ' + past[0].pct + '% (' + gradeOf(past[0].pct) + '), position ' + past[0].pos + ' of ' + past[0].of +
+        (past.length > 1 && past[0].pct !== past[1].pct ? ', ' + Math.abs(Math.round((past[0].pct - past[1].pct) * 10) / 10) + '% ' + (past[0].pct > past[1].pct ? 'up' : 'down') + ' from the one before' : '') + '.</p>' +
+        '<button class="btn btn-sm" data-a="profres" data-v="' + s.id + '" data-k="' + esc(past[0].e) + '">See results in Exams &amp; results</button>') + '</div>';
+    var ini = s.name.split(' ').map(function(w){ return w[0]; }).join('').slice(0,2);
+    return '<div class="row" style="justify-content:flex-start;gap:14px;flex-wrap:nowrap"><div class="photo-box"><div class="bigav" aria-hidden="true">' + ini + '</div>' + (office ? '<button class="btn btn-sm" data-a="photo">Add photo</button>' : '') + '</div>' +
+        '<div style="min-width:0"><div style="font-family:var(--display);font-size:18px;font-weight:700">' + esc(s.name) + (s.repeat ? ' ' + pill('Repeating', 'p-warn') : '') + '</div><div class="sub">' + (left ? esc(s.lastClass) + ' · ' + (s.status === 'passed' ? 'Passed out' : 'Left on ' + dLong(s.leftOn)) : sName(s) + ' · Roll No ' + rollNo(s)) + '</div></div></div>' +
+      '<div class="prof">' + F('Date of birth', s.dob ? dLong(s.dob) + ' <span class="sub">(' + ageOf(s.dob) + ' years)</span>' : '—') + F('Gender', s.girl ? 'Girl' : 'Boy') + F('B-Form number', '<span class="num">' + esc(s.bform || '—') + '</span>') + F('Admitted', s.admitted ? dLong(s.admitted + '-' + ('0' + (1 + Math.floor(hsh(s.id, 9) * 27))).slice(-2)) : '—') +
         F('Father', esc(s.father)) + F('Father’s CNIC', '<span class="num">' + esc(s.fcnic || '—') + '</span>') + F('WhatsApp', '<span class="num">' + esc(s.parent) + '</span>') + F('Emergency contact', '<span class="num">' + esc(s.emerg || '—') + '</span>') +
-        F('Address', esc(s.address || '—')) + (left ? F('Reason for leaving', esc(s.reason)) + F('Certificate', esc(s.slcNo || 'Not issued')) :
-        F('Monthly fee', nf(netFee(s)) + (c ? ' <span class="sub">(' + nf(s.fee) + ' − ' + esc(c.label) + ')</span>' : '')) + F('Dues now', owed(s) ? '<b style="color:var(--warn)">' + fmt(owed(s)) + '</b>' : 'All clear') +
-        F('Attendance (Nov)', Math.round(monthAttPct(s) * 100) + '%') + F('Mid-term result', mid === null ? '—' : Math.round(mid * 100) + '%, grade ' + grade(mid)) + F('Brothers and sisters here', sib.length ? esc(sib.map(function(x){ return x.name + ' (' + sName(x) + ')'; }).join(', ')) : 'None')) + '</div>' +
-      '<div class="row" style="justify-content:flex-end">' + (left ? (s.slcNo ? '<button class="btn btn-primary" data-a="slcview" data-v="' + s.id + '">Leaving certificate</button>' : '<button class="btn btn-primary" data-a="slcissue" data-v="' + s.id + '">Issue certificate</button>') :
-        (isAcc() ? '' : '<button class="btn btn-danger" data-a="studel" data-v="' + s.id + '">Delete record</button>') + '<button class="btn" data-a="stuleave" data-v="' + s.id + '">Leaves school</button><button class="btn" data-a="chone" data-v="' + s.id + '">Fee challan</button><button class="btn btn-primary" data-a="stuedit" data-v="' + s.id + '">Edit</button>') + '</div>';
+        F('Address', esc(s.address || '—')) + (left ? F('Reason for leaving', esc(s.reason)) + F('Certificate', esc(s.slcNo || 'Not issued')) + (s.writeOff ? F('Dues written off', 'Rs ' + nf(s.writeOff)) : '') :
+        F('Monthly fee', nf(netFee(s)) + (c ? ' <span class="sub">(' + nf(s.fee) + ' − ' + esc(c.label) + (concWho(s.conc) ? ', ' + esc(concWho(s.conc)) : '') + ')</span>' : '')) +
+        (money ? F('Dues now', owed(s) ? '<b style="color:var(--warn)">' + fmt(owed(s)) + '</b>' : 'All clear') : '') +
+        (office ? F('Attendance (November)', Math.round(monthAttPct(s) * 100) + '%' + (lateN ? '<span class="sub"' + (lateN >= 3 ? ' style="color:var(--bad);font-weight:600"' : '') + '> · came late ' + lateN + ' time' + (lateN > 1 ? 's' : '') + '</span>' : '')) : '') +
+        F('Brothers and sisters here', sib.length ? esc(sib.map(function(x){ return x.name + ' (' + sName(x) + ')'; }).join(', ')) : 'None')) + '</div>' + res +
+      // everyday actions on the right, Edit last; the rare and serious ones on the left, apart, as in the app
+      '<div class="row prof-acts"><span class="row" style="gap:6px">' + (!left && office ? '<button class="btn" data-a="stuleave" data-v="' + s.id + '">Leaves school</button>' : '') + (office ? '<button class="btn btn-danger" data-a="studel" data-v="' + s.id + '">Delete record</button>' : '') + '</span>' +
+        '<span class="row" style="gap:8px">' + (left ? (office ? (s.slcNo ? '<button class="btn btn-primary" data-a="slcview" data-v="' + s.id + '">Leaving certificate</button>' : '<button class="btn btn-primary" data-a="slcissue" data-v="' + s.id + '">Issue certificate</button>') : '') : '<button class="btn btn-primary" data-a="stuedit" data-v="' + s.id + '">Edit</button>') + '</span></div>';
   }
   function leaveForm(s, e, d){
     d = d || { on: DAYS[DAYS.length-1], reason:'Joined another school', conduct:'Good' }; var o = owed(s);
@@ -2258,7 +2278,9 @@ button,select,input{font:inherit;color:inherit}
     else if (a === 'stuedit') openModal('Edit student', studentForm(byId(val)));
     else if (a === 'studel'){ var st = byId(val); openModal('Delete student', confirmBox('Delete <b>' + esc(st.name) + '</b> (' + sName(st) + ') completely? Their fees, attendance and marks are removed too. Use this only for a record entered by mistake. If the student is leaving, use <b>Leaves school</b> instead to keep the record and issue a certificate.', 'studelyes', val, 'Delete')); }
     else if (a === 'studelyes'){ var gone = byId(val); students = students.filter(function(s){ return s.id !== +val; }); log('students', 'Deleted the record of ' + gone.name + ' (' + sName(gone) + ')', true, { act:'restoreStudent', snap: snap(gone), rows:[['Class', sName(gone)], ['Father', gone.father], ['Dues at the time', fmt(owed(gone))]] }); closeModal(); render(); toast(gone.name + ' deleted.'); }
-    else if (a === 'profile'){ var ps = byId(val); openModal('Student profile', profileHtml(ps), true); }
+    else if (a === 'photo') toast('In the app you pick a photo and crop it to the passport shape. The demo keeps no photos.');
+    else if (a === 'profres'){ var pr = byId(val); closeModal(); S.resExam = el.dataset.k; S.resClass = uOf(pr); S.q.res = pr.name; go('results'); }
+    else if (a === 'profile'){ var ps = byId(val); openModal('Student profile', profileHtml(ps)); }
     else if (a === 'stuleave'){ var ls = byId(val); openModal('Leaves school · ' + esc(ls.name), leaveForm(ls), true); }
     else if (a === 'slcview'){ openModal('School leaving certificate', slcHtml(byId(val)), true); }
     else if (a === 'slcprint'){ var sp = byId(val); printNow(slcHtml(sp).split('<div class="row" style="justify-content:flex-end">')[0]); }
@@ -2408,15 +2430,16 @@ button,select,input{font:inherit;color:inherit}
       if (iu2.type === 'tuition'){ iu2.t.paid = false; delete iu2.t.amt; } else if (iu2.fine){ iu2.t.finePaid = false; } else iu2.c.paid = false; undoItem(val);
       log('fees', 'Undid payment: ' + iu2.label + ' (' + fmt(iu2.amount) + ') for ' + iu2.s.name + (rp2 ? ', removed from receipt #' + rp2.no : '') + '. Reason: ' + ur, true, { act:'payment', sid: iu2.s.id, key: val, reason: ur, rows:[['Fee item', iu2.label], ['Amount', fmt(iu2.amount)], ['Receipt', rp2 ? '#' + rp2.no : '—']] }); closeModal(); render(); toast('Payment undone. Saved in the activity log.'); }
     else if (a === 'dues'){
+      // as in the app: what is unpaid (overdue after the due day), what was paid with its receipt, then challan / reminder / collect
       var ds = byId(val), du = feeItems(ds).filter(function(i){ return !i.paid; }), pd = feeItems(ds).filter(function(i){ return i.paid; });
-      var last = payments.filter(function(r){ return r.sid === ds.id; }).slice(-1)[0];
-      openModal('Dues \u00b7 ' + esc(ds.name), '<p class="sub">' + sName(ds) + ' \u00b7 Father: ' + esc(ds.father) + ' \u00b7 WhatsApp ' + esc(ds.parent) + '</p>' +
-        '<div class="tablewrap"><table><thead><tr><th>Fee</th><th>Type</th><th>Status</th><th class="r">Amount</th></tr></thead><tbody>' +
-        du.map(function(i){ var od = i.t && i.t.m < CUR; return '<tr><td><b>' + esc(i.label) + '</b></td><td class="sub">' + typeName(i.type) + '</td><td>' + pill(od ? 'Overdue' : 'Due', od ? 'p-bad' : 'p-warn') + '</td><td class="r num">' + nf(i.amount) + '</td></tr>'; }).join('') +
-        '</tbody><tfoot><tr><td colspan="3">Total due, ' + du.length + ' fee' + (du.length === 1 ? '' : 's') + '</td><td class="r num">' + nf(owed(ds)) + '</td></tr></tfoot></table></div>' +
-        (pd.length ? '<p class="sub">Already paid this term: ' + pd.map(function(i){ return esc(i.label) + ' (' + nf(i.amount) + ')'; }).join(', ') + '.</p>' : '') +
-        (last ? '<p class="sub">Last payment: receipt #' + last.no + ', ' + dayLabel(last.date) + ', ' + fmt(last.amount) + ' by ' + last.method + '.</p>' : '<p class="sub">No payment recorded this month.</p>') +
-        '<div class="row" style="justify-content:flex-end"><button class="btn" data-a="chone" data-v="' + ds.id + '">Fee challan</button><button class="btn" data-a="remind1" data-v="' + ds.id + '">Send reminder</button><button class="btn btn-primary" data-a="collectfor" data-v="' + ds.id + '">Collect fee</button></div>', true);
+      var rcs = payments.filter(function(r){ return r.sid === ds.id; }), last = rcs.slice(-1)[0];
+      var rcOf = function(i){ var r = rcs.filter(function(x){ return x.items.some(function(y){ return y.label === i.label; }); }).slice(-1)[0]; return r ? r.no : null; };
+      var od = function(i){ var m = i.t ? i.t.m : CUR; return m < CUR || DAYS[DAYS.length-1].slice(8) > p2(FEESET.due); };
+      openModal('Dues \u00b7 ' + esc(ds.name), '<div class="tablewrap"><table><tbody>' +
+        (du.length ? du.map(function(i){ return '<tr><td>' + esc(i.label) + '</td><td>' + (od(i) ? pill('Overdue', 'p-bad') : pill('Due', 'p-warn')) + '</td><td class="r num">' + nf(i.amount) + '</td></tr>'; }).join('') : '<tr><td class="empty">All fees are clear.</td></tr>') +
+        '</tbody>' + (du.length ? '<tfoot><tr><td colspan="2">Total due</td><td class="r num">' + nf(owed(ds)) + '</td></tr></tfoot>' : '') + '</table></div>' +
+        (pd.length ? '<p class="sub">Already paid: ' + pd.slice(0, 4).map(function(i){ var n = rcOf(i); return esc(i.label) + (n ? ' (#' + n + ')' : ''); }).join(', ') + (pd.length > 4 ? ' and ' + (pd.length - 4) + ' more' : '') + '.' + (last ? ' Last receipt #' + last.no + ', ' + last.date + '.' : '') + '</p>' : '') +
+        '<div class="row" style="justify-content:flex-end;gap:8px;flex-wrap:wrap"><button class="btn" data-a="chone" data-v="' + ds.id + '">Fee challan</button>' + (du.length ? '<button class="btn" data-a="remind1" data-v="' + ds.id + '">Send reminder</button><button class="btn btn-primary" data-a="collectfor" data-v="' + ds.id + '">Collect fee</button>' : '') + '</div>');
     }
     else if (a === 'remind1'){ var rs = byId(val); closeModal(); toast('Reminder with the dues breakdown sent to ' + rs.parent + ' on WhatsApp.'); }
     else if (a === 'collectfor'){ var cs0 = byId(val); S.colQ = cs0.name; S.colSid = cs0.id; S.colOnly = null; S.modal = null; openModal('Collect fee', collectHtml(), true); }
