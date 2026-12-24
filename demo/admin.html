@@ -1467,6 +1467,7 @@ button,select,input{font:inherit;color:inherit}
         {k:'role',label:'Role',v:function(r){ return roleLabel(r.u); }},
         {k:'sal',label:'Salary',r:1,v:function(r){ return r.amt; },h:function(r){ return mnf(r.amt); }},
         {k:'ab',label:'Absent',r:1,v:function(r){ return mt[r.u.id].A.length; },h:function(r){ var n = mt[r.u.id].A.length; return n ? pill(n + ' day' + (n === 1 ? '' : 's'), 'p-warn') : '<span class="sub">\u2014</span>'; }},
+        {k:'lv',label:'Leaves',r:1,v:function(r){ return mt[r.u.id].L.length; },h:function(r){ var n = mt[r.u.id].L.length; return n ? pill(n + ' day' + (n === 1 ? '' : 's'), 'p-info') : '<span class="sub">\u2014</span>'; }},
         {k:'st',label:'Status',v:function(r){ return paid[r.u.id] ? 'Paid' : 'Not paid'; },h:function(r){ var p = paid[r.u.id]; return p ? pill('Paid ' + p.on.slice(8) + '/' + p.on.slice(5,7) + ' \u00b7 ' + p.method, 'p-ok') + (p.cut ? '<div class="sub">Rs ' + mnf(p.cut) + ' cut, ' + p.absent + ' absent</div>' : '') : pill('Not paid', 'p-warn'); }},
         {k:'x',label:'',act:1,h:function(r){ return (paid[r.u.id] ? '<button class="btn btn-sm" data-a="payundo" data-v="' + r.u.id + '">Undo</button>' : '<button class="btn btn-sm btn-primary" data-a="payone" data-v="' + r.u.id + '">Mark paid</button>') +
           '<button type="button" class="btn btn-sm more-dots" data-a="more" data-k="pay" data-v="' + r.u.id + '" aria-label="More for ' + esc(r.u.name) + '" aria-haspopup="menu">\u22ef</button>'; }}
