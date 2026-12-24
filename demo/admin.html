@@ -756,12 +756,12 @@ button,select,input{font:inherit;color:inherit}
   var S = { hideMoney: HIDE0, view:'dashboard', q:{}, sort:{}, page:{}, modal:null,
     stuClass:'all', stuFee:'all', staffRole:'all', attClass:'5|A', stClass:'5|A', stuStatus:'active', proFrom:'10', proHeld:{}, actWho:'all', actKind:'all', actFlag:false, attDay: DAYS[DAYS.length-1], attView:'daily', attMonth: CUR, subClass:'5', subBy:'class', subTeacher:null, colDay: DAYS[DAYS.length-1], colMethod:'all', colQ:'', colSid:null, user:null, resExam:'Mid-term', resClass:'5|A',
     feeType:'all', feeClass:'all', feeStatus:'due', expMonth:CUR, expCat:'all', plPer:'year', plMonth:CUR };
-  var ROLE_NAV = { owner:['dashboard','announce','collection','students','promote','matric','staff','classteachers','subjects','subjectteachers','attendance','results','fees','expenses','finance','activity','settings'], admin:['dashboard','announce','students','promote','matric','staff','classteachers','subjects','subjectteachers','attendance','results','activity'], accountant:['collection','fees','students','expenses'] };
+  var ROLE_NAV = { owner:['dashboard','announce','collection','students','promote','matric','staff','classteachers','subjects','subjectteachers','attendance','results','fees','dues','expenses','finance','activity','settings'], admin:['dashboard','announce','students','promote','matric','staff','classteachers','subjects','subjectteachers','attendance','results','activity'], accountant:['collection','fees','dues','students','expenses'] };
   function navFor(){ var allow = ROLE_NAV[S.user ? S.user.role : 'owner']; return NAV.filter(function(n){ return allow.indexOf(n[0]) >= 0; }).sort(function(a,b){ return allow.indexOf(a[0]) - allow.indexOf(b[0]); }); }
   function canSee(v){ return ROLE_NAV[S.user ? S.user.role : 'owner'].indexOf(v) >= 0; }
-  var NAV = [['promote','New session','chart'],['matric','Matric batch','doc'],['activity','Activity log','clock'],['announce','Announcements','doc'],['classteachers','Classes','book'],['subjects','Subjects','book'],['subjectteachers','Subject teachers','users'],['collection','Daily collection','cash'],['dashboard','Dashboard','home'],['students','Students','student'],['staff','Staff','users'],['attendance','Attendance','check'],['results','Exams & results','doc'],['fees','Fees','card'],['expenses','Expenses','card'],['finance','Finance','chart'],['settings','Settings','gear']];
+  var NAV = [['promote','New session','chart'],['matric','Matric batch','doc'],['activity','Activity log','clock'],['announce','Announcements','doc'],['classteachers','Classes','book'],['subjects','Subjects','book'],['subjectteachers','Subject teachers','users'],['collection','Daily collection','cash'],['dashboard','Dashboard','home'],['students','Students','student'],['staff','Staff','users'],['attendance','Attendance','check'],['results','Exams & results','doc'],['fees','Fees','card'],['dues','Outstanding dues','doc'],['expenses','Expenses','card'],['finance','Finance','chart'],['settings','Settings','gear']];
   // the menu in groups, as in the app: Setup (used a few times a year) sits at the bottom, folded
-  var GROUPS = [['home','',['dashboard']],['money','Fees & money',['collection','fees','expenses','finance']],['students','Students',['students','attendance','results','announce']],['staff','Staff',['staff']],['setup','Setup',['classteachers','subjects','subjectteachers','promote','matric','activity','settings']]];
+  var GROUPS = [['home','',['dashboard']],['money','Fees & money',['collection','fees','dues','expenses','finance']],['students','Students',['students','attendance','results','announce']],['staff','Staff',['staff']],['setup','Setup',['classteachers','subjects','subjectteachers','promote','matric','activity','settings']]];
   var SETUP_OPEN = (function(){ try { return localStorage.getItem('sd-setup-open') === '1'; } catch(e){ return false; } })();
   var icons = {
     home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
@@ -853,7 +853,7 @@ button,select,input{font:inherit;color:inherit}
         kpiGo('Profit, ' + MNL[CUR - 1] + ' 2026', mfmt(inc - ex), 'In ' + mfmt(inc) + ' \u00b7 out ' + mfmt(ex), inc - ex >= 0 ? 'ok' : 'bad', 'finance') + '</div>' +
       '<div class="grid2"><div class="panel"><div class="row"><h2>Income and expenses, last 12 months</h2><button class="btn btn-sm" data-a="go" data-v="finance">Finance</button></div><div class="chartbox"><canvas id="ch-ie" aria-label="Income, expenses and profit by month" role="img"></canvas></div></div>' +
       '<div class="panel"><div class="row"><h2>Nov fees collected by class</h2><button class="btn btn-sm" data-a="go" data-v="fees">Fees</button></div><div class="chartbox"><canvas id="ch-fc" aria-label="Share of this month\u2019s fees collected, by class" role="img"></canvas></div></div></div>' +
-      '<div class="grid2"><div class="panel"><div class="row"><h2>Largest outstanding dues</h2><button class="btn btn-sm" data-a="go" data-v="fees">All dues</button></div>' +
+      '<div class="grid2"><div class="panel"><div class="row"><h2>Largest outstanding dues</h2><button class="btn btn-sm" data-a="go" data-v="dues">All dues</button></div>' +
         '<div class="tablewrap"><table><thead><tr><th>Family</th><th>Class</th><th class="r">Owes</th></tr></thead><tbody>' + top.map(function(s){ return '<tr><td><b>' + esc(s.name) + '</b><div class="sub">' + esc(s.father || '') + '</div></td><td>' + esc(sName ? sName(s) : s.cls) + '</td><td class="r num"><b>' + mnf(owed(s)) + '</b></td></tr>'; }).join('') + '</tbody></table></div></div>' +
       '<div class="panel"><div class="row"><h2>Attendance today by class</h2><button class="btn btn-sm" data-a="go" data-v="attendance">Attendance</button></div><div class="chartbox"><canvas id="ch-at" aria-label="Share of students present today, by class" role="img"></canvas></div></div></div>' +
       (due.length ? '<div class="panel"><div class="row"><h2>Increments due</h2><span class="sub">12 months or more since the last raise \u00b7 <span class="pill p-info">Only you see this</span></span></div>' + table('dashinc', [{k:'n',label:'Name',v:function(u){ return u.name; },h:function(u){ return '<b>' + esc(u.name) + '</b>'; },nosort:1},{k:'r',label:'Role',v:roleLabel,nosort:1},{k:'s',label:'Salary',r:1,v:curSalary,h:function(u){ return mnf(curSalary(u)); },nosort:1},{k:'m',label:'Since the last raise',r:1,v:sinceRaise,h:function(u){ return '<span class="pill p-warn">' + sinceRaise(u) + ' months</span>'; },nosort:1},{k:'x',label:'',act:1,h:function(u){ return '<button class="btn btn-sm" data-a="inc" data-v="' + u.id + '">Give increment</button>'; }}], due, {}) + '</div>' : '') +
@@ -873,17 +873,16 @@ button,select,input{font:inherit;color:inherit}
   };
 
   VIEWS.collection = function(){
-    var day = S.colDay, list = payments.filter(function(r){ return r.date === day && (S.colMethod === 'all' || r.method === S.colMethod) && match('col', r.name + ' ' + r.no); });
+    var day = S.colDay, list = payments.filter(function(r){ return r.date === day && (S.colMethod === 'all' || r.method === S.colMethod) && match('col', r.name + ' ' + r.no + ' ' + (r.phone || '')); });
     var dayAll = payments.filter(function(r){ return r.date === day }), sum = function(arr){ return arr.reduce(function(a,r){ return a + r.amount; }, 0); };
     var month = sum(payments), byM = function(m){ return sum(dayAll.filter(function(r){ return r.method === m; })); };
     return '<div class="toolbar">' + sel('f-colday','colday', DAYS.slice().reverse().map(function(d){ return [d, dayLabel(d) + (d === DAYS[DAYS.length-1] ? ' (today)' : '')]; }), day, 'Date') +
-        sel('f-colm','colm', [['all','All methods']].concat(METHODS.map(function(m){ return [m, m]; })), S.colMethod, 'Paid by') + search('col', 'Student or receipt no.') +
+        search('col', 'Student, receipt no. or phone') + sel('f-colm','colm', [['all','All methods']].concat(METHODS.map(function(m){ return [m, m]; })), S.colMethod, 'Paid by') +
         '<span class="spacer"></span>' + exportBtns('daily collection, ' + dayLabel(day)) + '<button class="btn btn-primary" data-a="collect">Collect fee</button></div>' +
       '<div class="kpis">' + kpi('Collected ' + (day === DAYS[DAYS.length-1] ? 'today' : 'on ' + dayLabel(day)), mfmt(sum(dayAll)), dayAll.length + ' receipts', 'ok') + kpi('Cash in hand', mfmt(byM('Cash')), 'Count at the counter') +
-        kpi('Bank transfer', mfmt(byM('Bank transfer')), 'Check the bank statement') + kpi('JazzCash / Easypaisa', mfmt(byM('JazzCash / Easypaisa')), 'Check the wallet') + kpi('November so far', mfmt(month), payments.length + ' receipts') + '</div>' +
+        kpi('Bank transfer', mfmt(byM('Bank transfer')), 'Check the bank statement') + kpi('JazzCash / Easypaisa', mfmt(byM('JazzCash / Easypaisa')), 'Check the wallet') + kpi('November 2026 so far', mfmt(month), payments.length + ' receipts') + '</div>' +
       table('col', [
         {k:'no',label:'Receipt',v:function(r){ return r.no; },h:function(r){ return '#' + r.no; }},
-        {k:'t',label:'Time',v:function(r){ return r.time; }},
         {k:'name',label:'Student',v:function(r){ return r.name; },h:function(r){ return '<b>' + esc(r.name) + '</b>'; }},
         {k:'cls',label:'Class',v:function(r){ return uName(r.unit); }},
         {k:'for',label:'For',v:function(r){ return r.items.map(function(i){ return i.label; }).join(', '); },h:function(r){ var t = r.items.map(function(i){ return i.label; }).join(', '); return '<span title="' + esc(t) + '">' + esc(t.length > 38 ? t.slice(0, 36) + '…' : t) + '</span>'; }},
@@ -928,14 +927,14 @@ button,select,input{font:inherit;color:inherit}
   function err_(m){ return m ? '<div class="banner p-bad" role="alert">' + m + '</div>' : ''; }
 
   VIEWS.students = function(){
-    var stat = sel('f-stust','stustatus', [['active','Studying now (' + students.length + ')'],['left','Left or passed out (' + alumni.length + ')']], S.stuStatus, 'Status');
+    var stat = '<div class="field">Status<div class="seg" role="group" aria-label="Status"><button type="button" data-a="stuseg" data-v="active" aria-pressed="' + (S.stuStatus !== 'left') + '">Studying now (' + students.length + ')</button><button type="button" data-a="stuseg" data-v="left" aria-pressed="' + (S.stuStatus === 'left') + '">Left or passed out</button></div></div>';
     if (S.stuStatus === 'left'){
       var ar = alumni.filter(function(s){ return match('stu', s.name + ' ' + s.father + ' ' + s.parent + ' ' + (s.slcNo || '')); });
-      return '<div class="kpis">' + kpi('Left school', alumni.filter(function(a){ return a.status === 'left'; }).length, '2026') + kpi('Passed out', alumni.filter(function(a){ return a.status === 'passed'; }).length, 'Finished Class 10') + kpi('Certificates issued', alumni.filter(function(a){ return a.slcNo; }).length, 'School leaving certificates') + kpi('Dues written off', mfmt(alumni.reduce(function(x,a){ return x + (a.writeOff || 0); }, 0)), 'When they left', 'warn') + '</div>' +
-        '<div class="toolbar">' + search('stu', 'Name, father or SLC no.') + stat + '<span class="spacer"></span>' + exportBtns('former students') + '</div>' +
+      return '<div class="kpis">' + kpi('Left school', alumni.filter(function(a){ return a.status === 'left'; }).length) + kpi('Passed out', alumni.filter(function(a){ return a.status === 'passed'; }).length, 'Finished Class 10') + kpi('Certificates issued', alumni.filter(function(a){ return a.slcNo; }).length, 'School leaving certificates') + kpi('Dues written off', mfmt(alumni.reduce(function(x,a){ return x + (a.writeOff || 0); }, 0)), 'When they left', 'warn') + '</div>' +
+        '<div class="toolbar">' + search('stu', 'Name, father or certificate no.') + stat + '<span class="spacer"></span>' + exportBtns('former students') + '</div>' +
         '<p class="sub">Former students stay here with their full record. Nothing is deleted.</p>' +
         table('alu', [
-          {k:'id',label:'Adm. no',v:function(s){ return s.id; },h:function(s){ return 'S-' + ('00' + s.id).slice(-3); }},
+          {k:'id',label:'Roll No',v:rollNo,h:function(s){ return '<span class="num">' + rollNo(s) + '</span>'; }},
           {k:'name',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<b>' + esc(s.name) + '</b>'; }},
           {k:'father',label:'Father',v:function(s){ return s.father; }},
           {k:'cls',label:'Last class',v:function(s){ return s.lastClass; }},
@@ -945,21 +944,21 @@ button,select,input{font:inherit;color:inherit}
           {k:'x',label:'',act:1,h:function(s){ return (s.slcNo ? '<button class="btn btn-sm" data-a="slcview" data-v="' + s.id + '">Certificate</button>' : '<button class="btn btn-sm btn-primary" data-a="slcissue" data-v="' + s.id + '">Issue certificate</button>') + '<button class="btn btn-sm" data-a="profile" data-v="' + s.id + '">Profile</button>'; }}
         ], ar, { empty:'No former students.' });
     }
-    var rows = students.filter(function(s){ return inCls(s, S.stuClass) && (S.stuFee === 'all' || (S.stuFee === 'due' ? owed(s) > 0 : S.stuFee === 'conc' ? !!concOf(s) : owed(s) === 0)) && match('stu', s.name + ' ' + s.father + ' ' + s.parent + ' ' + s.bform); });
+    var rows = students.filter(function(s){ return inCls(s, S.stuClass) && (S.stuFee === 'all' || (S.stuFee === 'due' ? owed(s) > 0 : S.stuFee === 'conc' ? !!concOf(s) : owed(s) === 0)) && match('stu', s.name + ' ' + s.father + ' ' + s.parent + ' ' + rollNo(s) + ' ' + s.bform); });
     var withC = students.filter(function(s){ return concOf(s); }), cTot = withC.reduce(function(x,s){ return x + concOf(s).amt; }, 0);
-    return '<div class="kpis">' + kpi('Total students', students.length, units().length + ' sections') + kpi('Girls / boys', students.filter(function(s){ return s.girl; }).length + ' / ' + students.filter(function(s){ return !s.girl; }).length) + kpi('With dues', students.filter(function(s){ return owed(s) > 0; }).length, 'Any fee type', 'warn') + kpi('With a concession', withC.length, mfmt(cTot) + ' off per month', 'info') + kpi('Avg attendance (Nov)', Math.round(students.reduce(function(a,s){ return a + monthAttPct(s); },0)/students.length*100) + '%') + '</div>' +
-      '<div class="toolbar">' + search('stu', 'Student, father, phone or B-Form') + stat + sel('f-stucls','stucls', filterOpts(), S.stuClass, 'Class') + sel('f-stufee','stufee', [['all','All'],['due','Has dues'],['clear','No dues'],['conc','Has a concession']], S.stuFee, 'Fees') +
-        '<span class="spacer"></span>' + exportBtns('student list') + '<button class="btn" data-a="dl" data-v="Excel import template">Import from Excel</button><button class="btn btn-primary" data-a="stuadd">Add student</button></div>' +
+    return '<div class="kpis">' + kpi('Students', nf(students.length), students.filter(function(s){ return s.girl; }).length + ' girls, ' + students.filter(function(s){ return !s.girl; }).length + ' boys \u00b7 ' + units().length + ' sections') + kpi('With dues', students.filter(function(s){ return owed(s) > 0; }).length, 'Any fee type', 'warn') + kpiGo('With a concession', withC.length, mfmt(cTot) + ' off per month', '', 'settings') + kpi('Avg attendance (November)', Math.round(students.reduce(function(a,s){ return a + monthAttPct(s); },0)/students.length*100) + '%') + '</div>' +
+      '<div class="toolbar">' + search('stu', 'Student, father, phone, roll no. or B-Form') + stat + sel('f-stucls','stucls', filterOpts(), S.stuClass, 'Class') + sel('f-stufee','stufee', [['all','All'],['due','Has dues'],['clear','No dues'],['conc','Has a concession']], S.stuFee, 'Fees') +
+        '<span class="spacer"></span>' + exportBtns('student list') + '<button class="btn btn-primary" data-a="stuadd">Add student</button></div>' +
       table('stu', [
-        {k:'id',label:'Adm. no',v:function(s){ return s.id; },h:function(s){ return 'S-' + ('00' + s.id).slice(-3); }},
-        {k:'name',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<button class="btn btn-sm" style="border:0;background:none;padding:0;font-weight:700;font-size:13.5px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px" data-a="profile" data-v="' + s.id + '">' + esc(s.name) + '</button>' + (s.repeat ? ' ' + pill('Repeating','p-warn') : ''); }},
+        {k:'id',label:'Roll No',v:rollNo,h:function(s){ return '<span class="num">' + rollNo(s) + '</span>'; }},
+        {k:'name',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<button class="linkish" data-a="profile" data-v="' + s.id + '">' + esc(s.name) + '</button>' + (s.repeat ? ' ' + pill('Repeating','p-warn') : ''); }},
         {k:'father',label:'Father',v:function(s){ return s.father; }},
         {k:'cls',label:'Class',v:function(s){ return classes.indexOf(s.cls) * 10 + SECTIONS[s.cls].indexOf(s.sec); },h:function(s){ return sName(s); }},
         {k:'phone',label:'WhatsApp',v:function(s){ return s.parent; },h:function(s){ var n = sibsOf(s).length; return esc(s.parent) + (n ? ' <span class="sub" title="' + esc(sibsOf(s).map(function(x){ return x.name + ', ' + sName(x); }).join('; ')) + '">+' + n + ' sibling' + (n > 1 ? 's' : '') + '</span>' : ''); }},
         {k:'fee',label:'Monthly fee',r:1,v:netFee,h:function(s){ var c = concOf(s); return mnf(netFee(s)) + (c ? '<div class="sub" style="color:var(--info);font-weight:600">' + esc(c.label) + ' off</div>' : ''); }},
         {k:'owed',label:'Dues',r:1,v:function(s){ return owed(s); },h:function(s){ var o = owed(s); return o ? '<button class="btn btn-sm" style="color:var(--warn);font-weight:700;border-style:dashed" data-a="dues" data-v="' + s.id + '" aria-label="Show dues for ' + esc(s.name) + '">' + mnf(o) + ' ▾</button>' : pill('Clear','p-ok'); }},
         {k:'att',label:'Attendance',r:1,v:monthAttPct,h:function(s){ var p = monthAttPct(s); return '<span style="color:var(--' + (p < .75 ? 'bad' : 'ink') + ')">' + Math.round(p*100) + '%</span>'; }},
-        {k:'x',label:'',act:1,h:function(s){ return '<button class="btn btn-sm" data-a="stuedit" data-v="' + s.id + '">Edit</button><button class="btn btn-sm" data-a="stuleave" data-v="' + s.id + '">Leaves school</button>'; }}
+        {k:'x',label:'',act:1,h:function(s){ return '<button class="btn btn-sm" data-a="stuedit" data-v="' + s.id + '">Edit</button><button type="button" class="btn btn-sm more-dots" data-a="more" data-k="stu" data-v="' + s.id + '" aria-label="More for ' + esc(s.name) + '" aria-haspopup="menu">\u22ef</button>'; }}
       ], rows);
   };
   function ageOf(dob){ var y = 2026 - +dob.slice(0,4), md = dob.slice(5); return md > '11-20' ? y - 1 : y; }
@@ -996,7 +995,7 @@ button,select,input{font:inherit;color:inherit}
     var L = function(l, v){ return '<div class="line"><span>' + l + '</span><b>' + v + '</b></div>'; };
     return '<div class="cert"><div style="text-align:center"><div style="font-family:var(--display);font-size:18px;font-weight:700">' + SCHOOL + '</div><div class="sub">' + esc(SCHOOLINFO.addr) + ' · Registered with the Directorate of Inspection &amp; Registration of Private Institutions, Sindh' + (SCHOOLINFO.reg ? ' · Reg. no. ' + esc(SCHOOLINFO.reg) : '') + (SCHOOLINFO.phone ? ' · ' + esc(SCHOOLINFO.phone) : '') + '</div></div>' +
       '<h4>SCHOOL LEAVING CERTIFICATE</h4><div class="row"><span class="sub">No. ' + esc(s.slcNo) + '</span><span class="sub">Issued ' + dLong(DAYS[DAYS.length-1]) + '</span></div>' +
-      L('Name of student', esc(s.name)) + L('Father’s name', esc(s.father)) + L('Admission number', 'S-' + ('00' + s.id).slice(-3)) + L('Date of admission', ymLabel(s.admitted)) +
+      L('Name of student', esc(s.name)) + L('Father’s name', esc(s.father)) + L('Admission number', rollNo(s)) + L('Date of admission', ymLabel(s.admitted)) +
       L('Date of birth (figures)', s.dob ? dLong(s.dob) : '—') + L('Date of birth (words)', s.dob ? dateWords(s.dob) : '—') + L('B-Form number', esc(s.bform || '—')) +
       L('Class at leaving', esc(s.lastClass)) + L('Date of leaving', dLong(s.leftOn)) + L('Reason for leaving', esc(s.reason)) + L('Conduct', esc(s.conduct)) + L('School dues', s.writeOff ? 'Rs ' + nf(s.writeOff) + ' written off' : 'All dues cleared') +
       '<div class="row" style="margin-top:26px"><span class="sub">Class teacher</span><span class="sub">Principal (signature and stamp)</span></div></div>' +
@@ -1619,23 +1618,61 @@ button,select,input{font:inherit;color:inherit}
   };
   // the ⋯ menu of a fee row, as in the app: opens beside the button, closes on a click elsewhere, Escape or scroll
   function closeMore(){ var m = document.getElementById('more-menu'); if (m) m.remove(); }
+  var MORE = {};
+  MORE.stu = function(id){ return '<button class="btn btn-sm" data-a="profile" data-v="' + id + '">Profile</button><button class="btn btn-sm btn-danger" data-a="stuleave" data-v="' + id + '">Leaves school</button>'; };
   function openMore(btn){
     closeMore();
+    if (btn.dataset.k && MORE[btn.dataset.k]){ return showMore(btn, MORE[btn.dataset.k](btn.dataset.v, btn)); }
     var it = allItems().filter(function(i){ return i.key === btn.dataset.v; })[0], fi = btn.dataset.f ? allItems().filter(function(i){ return i.key === btn.dataset.f; })[0] : null;
     if (!it) return;
     var b = '<button class="btn btn-sm" data-a="challans">Print challan</button>';
     if (it.fine) b += '<button class="btn btn-sm" data-a="waive" data-v="' + it.key + '">Waive fine</button>';
     if (fi) b += '<button class="btn btn-sm" data-a="waive" data-v="' + fi.key + '">Waive late fine (Rs ' + mnf(fi.amount) + ')</button>';
     if (it.c) b += '<button class="btn btn-sm" data-a="chedit" data-v="' + it.key + '">Edit charge</button><button class="btn btn-sm btn-danger" data-a="chdel" data-v="' + it.key + '">Delete charge</button>';
+    showMore(btn, b);
+  }
+  function showMore(btn, b){
     var m = document.createElement('div'); m.id = 'more-menu'; m.className = 'more-menu'; m.setAttribute('role', 'menu'); m.innerHTML = b;
     document.body.appendChild(m);
     var r = btn.getBoundingClientRect(), up = r.bottom + m.offsetHeight + 8 > window.innerHeight;
     m.style.right = (window.innerWidth - r.right) + 'px'; m.style.top = (up ? r.top - m.offsetHeight - 4 : r.bottom + 4) + 'px';
     var first = m.querySelector('button'); if (first) first.focus();
   }
-  document.addEventListener('mousedown', function(e){ var m = document.getElementById('more-menu'); if (m && !m.contains(e.target) && !(e.target.closest && e.target.closest('[data-a="feemore"]'))) closeMore(); });
+  document.addEventListener('mousedown', function(e){ var m = document.getElementById('more-menu'); if (m && !m.contains(e.target) && !(e.target.closest && e.target.closest('[data-a="feemore"],[data-a="more"]'))) closeMore(); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeMore(); });
   window.addEventListener('scroll', closeMore, true); window.addEventListener('resize', closeMore);
+
+  // the app's Outstanding dues: one row per family (same WhatsApp number), oldest dues first to chase
+  VIEWS.dues = function(){
+    if (!S.duesMode) S.duesMode = 'all';
+    var lo = S.duesMode === 'this' ? CUR : S.duesMode === 'last' ? CUR - 1 : -1, hi = S.duesMode === 'all' ? 99 : lo;
+    var fam = {}, list = [];
+    allItems().filter(function(i){ var m = itemMonth(i); return !i.paid && m >= lo && m <= hi; }).forEach(function(i){
+      var k = i.s.parent || ('s' + i.s.id), x = fam[k];
+      if (!x){ x = fam[k] = { phone:i.s.parent, father:i.s.father, items:[], total:0, kids:[], oldest:itemMonth(i) }; list.push(x); }
+      x.items.push(i); x.total += i.amount; if (x.kids.indexOf(i.s) < 0) x.kids.push(i.s); if (itemMonth(i) < x.oldest) x.oldest = itemMonth(i);
+    });
+    var cl = S.duesCls || 'all';
+    var shown = list.filter(function(x){ return (cl === 'all' || x.kids.some(function(s){ return s.cls === cl; })) && match('dues', x.father + ' ' + x.phone + ' ' + x.kids.map(function(s){ return s.name + ' ' + rollNo(s); }).join(' ')); })
+      .sort(function(a,b){ return b.total - a.total; });
+    var total = shown.reduce(function(a,x){ return a + x.total; }, 0), oldest = shown.reduce(function(a,x){ return a < 0 || x.oldest < a ? x.oldest : a; }, -1);
+    var nOld = shown.filter(function(x){ return x.oldest === oldest; }).length;
+    var short = function(i){ return i.type === 'tuition' ? MNL[itemMonth(i)] + ' fee' : i.fine ? MNL[itemMonth(i)] + ' fine' : i.label; };
+    return '<div class="kpis">' + kpi('Families with dues', shown.length, shown.reduce(function(a,x){ return a + x.kids.length; }, 0) + ' students', 'warn') + kpi('Owed', mfmt(total), 'Unpaid and not waived', 'bad') +
+        kpi('Oldest dues', oldest >= 0 ? MNL[oldest] + ' 2026' : '\u2014', oldest >= 0 ? nOld + ' famil' + (nOld === 1 ? 'y' : 'ies') + ' owe from then' : 'Nobody owes anything', oldest >= 0 && oldest < CUR ? 'bad' : '') + '</div>' +
+      '<div class="toolbar">' + sel('f-dcls','duescls', [['all','All classes']].concat(classes.map(function(c){ return [c, cn(c)]; })), cl, 'Class') +
+        sel('f-dmode','duesmode', [['all','All months'],['this','This month (' + MNL[CUR] + ' 2026)'],['last','Last month (' + MNL[CUR-1] + ' 2026)']], S.duesMode, 'Owes for') +
+        search('dues', 'Father, student, phone or roll no.') + '<span class="spacer"></span>' + exportBtns('Outstanding dues') +
+        '<button class="btn btn-primary" data-a="duesremind" data-v="' + shown.length + '"' + (shown.length ? '' : ' disabled') + '>Send reminders (' + shown.length + ')</button></div>' +
+      '<p class="sub">One reminder per family: brothers and sisters with the same WhatsApp number get one message. For a reminder to everyone, a single post on the school\u2019s WhatsApp Channel is free and quicker.</p>' +
+      table('dues', [
+        {k:'fam',label:'Family',v:function(x){ return x.father; },h:function(x){ return '<b>' + esc(x.father) + '</b><div class="sub num">' + esc(x.phone || '') + '</div>'; }},
+        {k:'kids',label:'Students and what is owed',v:function(x){ return x.kids.map(function(s){ return s.name; }).join(', '); },h:function(x){ return '<div style="white-space:normal;min-width:320px">' + x.kids.map(function(s){ var its = x.items.filter(function(i){ return i.s === s; }); return '<div style="margin-bottom:4px"><button class="linkish" data-a="profile" data-v="' + s.id + '">' + esc(s.name) + '</button> <span class="sub">' + esc(sName(s)) + ' \u00b7 roll no ' + rollNo(s) + '</span><div class="sub">' + its.map(function(i){ return esc(short(i)); }).join(', ') + '</div></div>'; }).join('') + (x.oldest < CUR ? pill('Since ' + MNL[x.oldest] + ' 2026', 'p-bad') : '') + '</div>'; }},
+        {k:'since',label:'Owes since',v:function(x){ return x.oldest; },h:function(x){ return MNL[x.oldest] + ' 2026'; }},
+        {k:'total',label:'Total',r:1,v:function(x){ return x.total; },h:function(x){ return '<b>' + mnf(x.total) + '</b>'; }},
+        {k:'x',label:'',act:1,h:function(x){ return x.kids.map(function(s){ return '<button class="btn btn-sm btn-primary" data-a="collectfor" data-v="' + s.id + '">Collect' + (x.kids.length > 1 ? ' \u00b7 ' + esc(s.name.split(' ')[0]) : '') + '</button>'; }).join(''); }}
+      ], shown, { empty:'Nobody owes anything here.' });
+  };
 
   VIEWS.expenses = function(){
     var isAcc = S.user && S.user.role === 'accountant';
@@ -1814,7 +1851,7 @@ button,select,input{font:inherit;color:inherit}
   function v(id){ var el = document.getElementById(id); return el ? el.value : ''; }
 
   // ================= render =================
-  var TITLES = { matric:['Matric batch','Board exams and Class 10'], promote:['New session','Move students up in April'], activity:['Activity log','Every change, kept for good'], announce:['Announcements','Messages to parents and teachers'], classteachers:['Classes','Sections, fees, class teachers'], subjects:['Subjects','Subjects and their teachers'], subjectteachers:['Subject teachers','Who teaches which subject'], collection:['Daily collection','Take fees, today\u2019s receipts'], dashboard:['Dashboard', SCHOOL], students:['Students','Profiles and concessions'], staff:['Staff','Records, logins and salaries'], attendance:['Attendance','Daily registers and alerts'], results:['Exams & results','Marks and result cards'], fees:['Fees','Monthly fees and challans'], expenses:['Expenses','Bills and purchases'], finance:['Finance','Money in, out and saved'], settings:['Settings','Profile, fee rules, holidays, exams'] };
+  var TITLES = { dues:['Outstanding dues','Fees still to pay, and reminders'], matric:['Matric batch','Board exams and Class 10'], promote:['New session','Move students up in April'], activity:['Activity log','Every change, kept for good'], announce:['Announcements','Messages to parents and teachers'], classteachers:['Classes','Sections, fees, class teachers'], subjects:['Subjects','Subjects and their teachers'], subjectteachers:['Subject teachers','Who teaches which subject'], collection:['Daily collection','Take fees, today\u2019s receipts'], dashboard:['Dashboard', SCHOOL], students:['Students','Profiles and concessions'], staff:['Staff','Records, logins and salaries'], attendance:['Attendance','Daily registers and alerts'], results:['Exams & results','Marks and result cards'], fees:['Fees','Monthly fees and challans'], expenses:['Expenses','Bills and purchases'], finance:['Finance','Money in, out and saved'], settings:['Settings','Profile, fee rules, holidays, exams'] };
   var WEB_USERS = [
     { email:'owner@xyzschool.pk', password:'demo1234', name:OWNER, role:'owner', title:'Owner / Principal' },
     { email:'admin@xyzschool.pk', password:'demo1234', name:'Saima Khan', role:'admin', title:'Admin', staffId:13 },
@@ -1866,7 +1903,8 @@ button,select,input{font:inherit;color:inherit}
     if (el.classList.contains('overlay') && e.target.closest('[data-stop]')) return;
     var a = el.dataset.a, val = el.dataset.v;
     if (a === 'go') go(val);
-    else if (a === 'feemore'){ var mm = document.getElementById('more-menu'); if (mm && mm.dataset.for === val){ closeMore(); } else { openMore(el); var m2 = document.getElementById('more-menu'); if (m2) m2.dataset.for = val; } return; }
+    else if (a === 'feemore' || a === 'more'){ var mm = document.getElementById('more-menu'); if (mm && mm.dataset.for === val){ closeMore(); } else { openMore(el); var m2 = document.getElementById('more-menu'); if (m2) m2.dataset.for = val; } return; }
+    else if (a === 'stuseg'){ S.stuStatus = val; S.page = {}; render(); }
     else if (a === 'feeseg'){ S.feeSt = val; S.page.fees = 0; render(); }
     else if (a === 'dashmore'){ DASH_MORE = !DASH_MORE; try { localStorage.setItem('sd-dash-more', DASH_MORE ? '1' : '0'); } catch(e){} render(); }
     else if (a === 'setupfold'){ SETUP_OPEN = !SETUP_OPEN; try { localStorage.setItem('sd-setup-open', SETUP_OPEN ? '1' : '0'); } catch(e){} render(); }
@@ -2032,6 +2070,7 @@ button,select,input{font:inherit;color:inherit}
       openModal('Send fee reminders', chat(['Assalam o Alaikum! Aap ' + (s0.girl ? 'ki beti' : 'ke bete') + ' <b>' + esc(s0.name) + ' (' + sName(s0) + ')</b> ki yeh fees baqi hai:<br>' + lines + '<br><b>Total: ' + fmt(owed(s0, S.feeType)) + '</b>'], 'Each parent gets only their own child’s dues.') +
         '<div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Cancel</button><button class="btn btn-primary" data-a="remindyes" data-v="' + dl.length + '">Send to ' + dl.length + ' parents</button></div>');
     }
+    else if (a === 'duesremind'){ openModal('Fee reminders', '<p>In the app, Scolvio opens WhatsApp with each family’s message ready, one after another: ' + val + ' families here. Each family sees only their own children’s dues.</p><p class="sub">Demo: nothing is sent.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>'); }
     else if (a === 'remindyes'){ closeModal(); toast('Reminders sent to ' + val + ' parents on WhatsApp.'); }
     // expenses
     else if (a === 'expadd') openModal('Add expense', expForm(null));
@@ -2079,6 +2118,8 @@ button,select,input{font:inherit;color:inherit}
     if (a === 'colday'){ S.colDay = el.value; render(); return; }
     if (a === 'colm'){ S.colMethod = el.value; render(); return; }
     if (a === 'attm'){ S.attMonth = +el.value; var ds = schoolDays(S.attMonth); S.attDay = ds[ds.length-1]; render(); return; }
+    if (a === 'duescls'){ S.duesCls = el.value; S.page = {}; render(); return; }
+    if (a === 'duesmode'){ S.duesMode = el.value; S.page = {}; render(); return; }
     if (a === 'feemo'){ S.feeMonth = +el.value; S.page = {}; render(); return; }
     if (map[a]){ S[map[a]] = el.value; S.page = {}; render(); }
     else if (a === 'expm'){ S.expMonth = +el.value; S.page.exp = 1; render(); }
