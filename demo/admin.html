@@ -757,12 +757,12 @@ button,select,input{font:inherit;color:inherit}
   var S = { hideMoney: HIDE0, view:'dashboard', q:{}, sort:{}, page:{}, modal:null,
     stuClass:'all', stuFee:'all', staffRole:'all', attClass:'5|A', stClass:'5|A', stuStatus:'active', proFrom:'10', proHeld:{}, actWho:'all', actKind:'all', actFlag:false, attDay: DAYS[DAYS.length-1], attView:'daily', attMonth: CUR, subClass:'5', subBy:'class', subTeacher:null, colDay: DAYS[DAYS.length-1], colMethod:'all', colQ:'', colSid:null, user:null, resExam:'Mid-term', resClass:'5|A',
     feeType:'all', feeClass:'all', feeStatus:'due', expMonth:CUR, expCat:'all', plPer:'year', plMonth:CUR };
-  var ROLE_NAV = { owner:['dashboard','announce','collection','students','promote','matric','staff','staffatt','payroll','classteachers','subjects','subjectteachers','attendance','results','fees','dues','expenses','finance','activity','settings'], admin:['dashboard','announce','students','promote','matric','staff','staffatt','staffatt','payroll','classteachers','subjects','subjectteachers','attendance','results','activity'], accountant:['collection','fees','dues','students','expenses'] };
+  var ROLE_NAV = { owner:['dashboard','collection','fees','dues','expenses','finance','students','attendance','results','announce','staff','staffatt','payroll','classes','subjects','promote','matric','activity','settings'], admin:['dashboard','students','attendance','results','announce','staff','staffatt','classes','subjects','promote','matric','activity','settings'], accountant:['dashboard','collection','fees','dues','expenses','students','settings'] };
   function navFor(){ var allow = ROLE_NAV[S.user ? S.user.role : 'owner']; return NAV.filter(function(n){ return allow.indexOf(n[0]) >= 0; }).sort(function(a,b){ return allow.indexOf(a[0]) - allow.indexOf(b[0]); }); }
   function canSee(v){ return ROLE_NAV[S.user ? S.user.role : 'owner'].indexOf(v) >= 0; }
-  var NAV = [['promote','New session','chart'],['matric','Matric batch','doc'],['activity','Activity log','clock'],['announce','Announcements','doc'],['classteachers','Classes','book'],['subjects','Subjects','book'],['subjectteachers','Subject teachers','users'],['collection','Daily collection','cash'],['dashboard','Dashboard','home'],['students','Students','student'],['staff','Staff','users'],['staffatt','Staff attendance','check'],['payroll','Payroll','cash'],['attendance','Attendance','check'],['results','Exams & results','doc'],['fees','Fees','card'],['dues','Outstanding dues','doc'],['expenses','Expenses','card'],['finance','Finance','chart'],['settings','Settings','gear']];
+  var NAV = [['promote','New session','chart'],['matric','Matric batch','doc'],['activity','Activity log','clock'],['announce','Announcements','doc'],['classes','Classes','book'],['subjects','Subjects','book'],['subjectteachers','Subject teachers','users'],['collection','Daily collection','cash'],['dashboard','Dashboard','home'],['students','Students','student'],['staff','Staff','users'],['staffatt','Staff attendance','check'],['payroll','Payroll','cash'],['attendance','Attendance','check'],['results','Exams & results','doc'],['fees','Fees','card'],['dues','Outstanding dues','doc'],['expenses','Expenses','card'],['finance','Finance','chart'],['settings','Settings','gear']];
   // the menu in groups, as in the app: Setup (used a few times a year) sits at the bottom, folded
-  var GROUPS = [['home','',['dashboard']],['money','Fees & money',['collection','fees','dues','expenses','finance']],['students','Students',['students','attendance','results','announce']],['staff','Staff',['staff','staffatt','payroll']],['setup','Setup',['classteachers','subjects','subjectteachers','promote','matric','activity','settings']]];
+  var GROUPS = [['home','',['dashboard']],['money','Fees & money',['collection','fees','dues','expenses','finance']],['students','Students',['students','attendance','results','announce']],['staff','Staff',['staff','staffatt','payroll']],['setup','Setup',['classes','subjects','promote','matric','activity','settings']]];
   var SETUP_OPEN = (function(){ try { return localStorage.getItem('sd-setup-open') === '1'; } catch(e){ return false; } })();
   var icons = {
     home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
@@ -1176,7 +1176,7 @@ button,select,input{font:inherit;color:inherit}
     return head + '<div class="panel"><div class="row"><h2>' + cn(c) + (n ? ' → ' + cn(n) : ' → passed out') + '</h2>' + (list.length ? '<span class="sub">' + list.length + ' students</span>' : '') + '</div>' + body + '</div><div class="panel"><div class="row"><h2>All classes, top to bottom</h2>' + (proLeft().length ? '<button class="btn btn-primary" data-a="proall">Promote all classes (' + proLeft().length + ')</button>' : pill('All classes done', 'p-ok')) + '</div>' + ov + '</div>';
   };
   // Where a log entry leads: the section for its area, filtered to the student, teacher or class it names.
-  var KIND_VIEW = { fees:'fees', students:'students', staff:'staff', marks:'results', attendance:'attendance', expenses:'expenses', settings:'settings', ann:'announce', classes:'classteachers', promotion:'promote' };
+  var KIND_VIEW = { fees:'fees', students:'students', staff:'staff', marks:'results', attendance:'attendance', expenses:'expenses', settings:'settings', ann:'announce', classes:'classes', promotion:'promote' };
   function longestIn(text, list, nameOf){ return list.filter(function(x){ return text.indexOf(nameOf(x)) >= 0; }).sort(function(a, b){ return nameOf(b).length - nameOf(a).length; })[0]; }
   function logTarget(l){
     var t = { v: KIND_VIEW[l.kind], q:{}, s:{}, pages:[] }, tx = l.text;
@@ -1193,7 +1193,7 @@ button,select,input{font:inherit;color:inherit}
     else if (l.kind === 'expenses'){ t.s = { expMonth: +l.date.slice(5,7) - 1, expCat:'all' }; }
     else if (l.kind === 'classes'){
       var sub = longestIn(tx, allSubjects(), function(x){ return x; });
-      if (un && sub && / in /.test(tx)){ t.v = 'subjectteachers'; t.s = { subBy:'class', stClass: un }; }
+      if (un && sub && / in /.test(tx)){ t.v = 'subjects'; t.s = { subBy:'class', subClass: gOf(un), stClass: un }; }
       else if (sub && /removed from/.test(tx)){ var cc = longestIn(tx, classes, cn); t.v = 'subjects'; if (cc) t.s = { subClass: cc }; }
       else if (un){ t.q.ct = uName(un); t.pages = ['ct']; } }
     else if (l.kind === 'ann'){ var m = tx.match(/"([^"]+)"/); if (m) t.q.annq = m[1]; t.pages = ['ann']; }
@@ -1649,6 +1649,37 @@ button,select,input{font:inherit;color:inherit}
     d.to = d.classes.length ? 'classes' : 'all';
     if (document.getElementById('an-at')) d.at = v('an-at'); return d; }
 
+  // Classes as in the app: the classes with their sections and monthly fee, then the class teacher of each section
+  var CFEE = {};
+  function classFee(c){ if (CFEE[c] == null){ var n = {}; students.filter(function(s){ return s.cls === c; }).forEach(function(s){ n[s.fee] = (n[s.fee] || 0) + 1; }); CFEE[c] = +Object.keys(n).sort(function(a,b){ return n[b] - n[a]; })[0] || 0; } return CFEE[c]; }
+  VIEWS.classes = function(){
+    var U = units(), teachers = STAFF.filter(function(u){ return !u.left && u.role === 'teacher'; }), missing = U.filter(function(k){ return !ctName(k); });
+    var rows = U.filter(function(k){ return match('ct', uName(k) + ' ' + (ctName(k) || '')); });
+    var inp = 'border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface);color:var(--ink);font:inherit';
+    return '<div class="kpis">' + kpi('Classes', classes.length, U.length + ' sections') + kpi('Students', students.length, 'Studying now') + '</div>' +
+      '<div class="panel"><div class="row"><h2>Classes and sections</h2><button class="btn" data-a="clsadd">Add class</button></div>' +
+        '<p class="sub">Top to bottom is the order used everywhere, and the order of promotion: drag \u22ee\u22ee to change it, then Save. Sections are letters, for example \u201cA, B\u201d. The monthly fee fills in for new students; each student can still have their own fee.</p>' +
+        '<div class="tablewrap"><table><thead><tr><th></th><th>Class name</th><th>Sections</th><th class="r">Monthly fee (Rs)</th><th class="r">Students</th><th></th></tr></thead><tbody>' +
+        classes.map(function(c){ var n = students.filter(function(s){ return s.cls === c; }).length;
+          return '<tr><td style="width:28px;color:var(--muted);cursor:grab" aria-hidden="true">\u22ee\u22ee</td><td><input class="cls-name" data-c="' + esc(c) + '" value="' + esc(cn(c)) + '" style="' + inp + ';width:140px" aria-label="Class name"></td>' +
+            '<td><input class="cls-sec" data-c="' + esc(c) + '" value="' + SECTIONS[c].join(', ') + '" style="' + inp + ';width:90px" aria-label="Sections of ' + esc(cn(c)) + '"></td>' +
+            '<td class="r"><input class="cls-fee num" data-c="' + esc(c) + '" inputmode="numeric" value="' + classFee(c) + '" style="' + inp + ';width:90px;text-align:right" aria-label="Monthly fee of ' + esc(cn(c)) + '"></td>' +
+            '<td class="r num">' + n + '</td><td class="act"><button class="btn btn-sm btn-danger" data-a="clsdel" data-v="' + esc(c) + '"' + (n ? ' disabled title="Move its ' + n + ' students to another class first"' : '') + '>Remove</button></td></tr>'; }).join('') +
+        '</tbody></table></div><div class="row" style="justify-content:flex-end"><button class="btn btn-primary" data-a="clssave">Save classes</button></div></div>' +
+      '<div class="panel"><div class="row"><div><h2>Class teachers</h2><div class="sub">One row per section. Pick a teacher: it saves straight away, and that teacher sees the section in the teacher app.</div></div></div>' +
+        '<div class="kpis">' + kpi('With a class teacher', U.length - missing.length, 'Of ' + U.length + ' sections', 'ok') + kpi('Without a class teacher', missing.length, missing.length ? missing.map(uName).join(', ') : 'All sections covered', missing.length ? 'bad' : '') + kpi('Teachers', teachers.length, 'Some may handle more than one section') + '</div>' +
+        '<div class="toolbar">' + search('ct', 'Section or teacher') + '<span class="spacer"></span>' + exportBtns('Class teachers') + '</div>' +
+        table('ctt', [
+          {k:'c',label:'Section',v:function(k){ return U.indexOf(k); },h:function(k){ return '<b>' + uName(k) + '</b>'; }},
+          {k:'s',label:'Students',r:1,v:function(k){ return stuIn(k).length; }},
+          {k:'t',label:'Class teacher',v:function(k){ return ctName(k) || 'zz'; },h:function(k){
+            return '<select data-a="ctrow" data-c="' + esc(k) + '" aria-label="Class teacher of ' + uName(k) + '" style="' + inp + ';border-color:' + (ctName(k) ? 'var(--line)' : 'var(--warn)') + ';min-width:220px"><option value="">Not assigned</option>' +
+              teachers.map(function(u){ return '<option value="' + u.id + '"' + (CT[k] === u.id ? ' selected' : '') + '>' + esc(u.name) + ' \u00b7 ' + esc(u.subject || 'Teacher') + '</option>'; }).join('') + '</select>'; }},
+          {k:'o',label:'Also class teacher of',v:function(k){ return CT[k] ? ctOf(staffById(CT[k])).length : 0; },h:function(k){ if (!CT[k]) return '<span class="sub">\u2014</span>'; var o = ctOf(staffById(CT[k])).filter(function(x){ return x !== k; }); return o.length ? esc(o.map(uName).join(', ')) : '<span class="sub">Only this section</span>'; }},
+          {k:'a',label:'Attendance today',v:function(k){ var t = todayAtt(k); return t.p / Math.max(t.n,1); },h:function(k){ var t = todayAtt(k); return pill('Taken \u00b7 ' + t.p + ' / ' + t.n + ' present', 'p-ok'); }}
+        ], rows, {}) + '</div>';
+  };
+
   VIEWS.classteachers = function(){
     var teachers = STAFF.filter(function(u){ return !u.left && u.role === 'teacher'; }), U = units();
     var missing = U.filter(function(k){ return !ctName(k); });
@@ -1679,24 +1710,31 @@ button,select,input{font:inherit;color:inherit}
       '<p class="sub">To move students into a new section, open <b>Students</b>, edit the student and pick the section. A section can be removed only when it is empty.</p>';
   }
 
+  // Subjects as in the app: by class (with the teacher of each section), or who teaches what, by teacher
   VIEWS.subjects = function(){
-    var c = S.subClass, subs = subjectsOf(c), stu = students.filter(function(x){ return x.cls === c; });
+    var seg = '<div class="field">Show<div class="seg" role="group" aria-label="Show"><button type="button" data-a="subby" data-v="class" aria-pressed="' + (S.subBy !== 'teacher') + '">Subjects by class</button><button type="button" data-a="subby" data-v="teacher" aria-pressed="' + (S.subBy === 'teacher') + '">Who teaches what, by teacher</button></div></div>';
+    if (S.subBy === 'teacher') return subjectsByTeacher(seg);
+    var c = S.subClass, subs = subjectsOf(c), stu = students.filter(function(x){ return x.cls === c; }), secs = SECTIONS[c].map(function(x){ return c + '|' + x; });
+    var teachers = STAFF.filter(function(u){ return !u.left && u.role === 'teacher'; });
+    var slots = 0, filled = 0; units().forEach(function(u){ subjectsOf(gOf(u)).forEach(function(x){ slots++; if (SUBT[u] && SUBT[u][x]) filled++; }); });
+    var tSel = function(u, x){ var cur = SUBT[u] && SUBT[u][x]; return '<select data-a="subteach" data-u="' + esc(u) + '" data-s="' + esc(x) + '" aria-label="Teacher for ' + esc(x) + ', ' + uName(u) + '" style="border:1px solid ' + (cur ? 'var(--line)' : 'var(--warn)') + ';border-radius:8px;padding:6px 8px;min-width:180px;background:var(--surface);color:var(--ink)"><option value="">Not assigned</option>' +
+      teachers.map(function(t){ return '<option value="' + t.id + '"' + (+cur === t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select>'; };
     var overview = table('subov', [
       {k:'c',label:'Class',v:function(x){ return classes.indexOf(x); },h:function(x){ return '<b>' + cn(x) + '</b>'; }},
       {k:'n',label:'Subjects',r:1,v:function(x){ return subjectsOf(x).length; }},
-      {k:'l',label:'Subject list',v:function(x){ return subjectsOf(x).join(', '); },h:function(x){ var t = subjectsOf(x).join(', '); return '<span class="sub" title="' + esc(t) + '">' + esc(t.length > 70 ? t.slice(0, 68) + '…' : t) + '</span>'; }},
+      {k:'l',label:'Subject list',v:function(x){ return subjectsOf(x).join(', '); },h:function(x){ var t = subjectsOf(x).join(', '); return '<span class="sub" title="' + esc(t) + '">' + esc(t.length > 70 ? t.slice(0, 68) + '\u2026' : t) + '</span>'; }},
       {k:'x',label:'',act:1,h:function(x){ return '<button class="btn btn-sm' + (x === c ? ' btn-primary' : '') + '" data-a="subpick" data-v="' + esc(x) + '">' + (x === c ? 'Selected' : 'Manage') + '</button>'; }}
     ], classes.slice(), {});
-    return '<div class="toolbar">' + sel('f-subcls','subcls', classOpts(0), c, 'Class') + '<span class="spacer"></span><button class="btn btn-primary" data-a="subadd">Add subject</button></div>' +
-      '<div class="kpis">' + kpi('Subjects in ' + cn(c), subs.length, 'Used for marks and result cards') + kpi('Students', stu.length) + kpi('Exams', EXAMS.length, EXAMS.map(function(x){ return x[0]; }).join(', ')) + '</div>' +
-      '<div class="panel"><div class="row"><h2>' + cn(c) + ' subjects</h2><span class="sub">The order here is the order on result cards</span></div>' +
-      table('subs', [
-        {k:'i',label:'#',v:function(x){ return subs.indexOf(x) + 1; }},
-        {k:'n',label:'Subject',v:function(x){ return x; },h:function(x){ return '<b>' + esc(x) + '</b>'; }},
-        {k:'x',label:'',act:1,h:function(x){ return '<button class="btn btn-sm" data-a="subup" data-v="' + esc(x) + '"' + (subs.indexOf(x) === 0 ? ' disabled' : '') + ' aria-label="Move ' + esc(x) + ' up">↑</button><button class="btn btn-sm" data-a="subren" data-v="' + esc(x) + '">Rename</button><button class="btn btn-sm btn-danger" data-a="subdel" data-v="' + esc(x) + '">Delete</button>'; }}
-      ], subs.slice(), {noPage:1, empty:'No subjects yet. Add the first one.'}) + '</div>' +
+    return '<div class="toolbar">' + seg + sel('f-subcls','subcls', classOpts(0), c, 'Class') + '<span class="spacer"></span><button class="btn" data-a="subcopy">Copy to other classes</button><button class="btn btn-primary" data-a="subadd">Add subject</button></div>' +
+      '<div class="kpis">' + kpi('Subjects in ' + cn(c), subs.length, 'Used for marks and result cards') + kpi('Students', stu.length) + kpi('Subject teachers set', filled + ' / ' + slots, 'Subjects in every section', filled === slots ? 'ok' : 'warn') + kpi('Exams', EXAMS.length, EXAMS.map(function(x){ return x[0]; }).join(', ')) + '</div>' +
+      '<div class="panel"><div class="row"><h2>' + cn(c) + ' subjects</h2><span class="sub">Drag \u283f to change the order: it is the order on result cards</span></div>' +
+      '<div class="tablewrap"><table><thead><tr><th></th><th>#</th><th>Subject</th>' + secs.map(function(u){ return '<th>Teacher, ' + uName(u) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
+        (subs.length ? subs.map(function(x, n){ return '<tr><td style="width:28px;color:var(--muted);cursor:grab" aria-hidden="true">\u283f</td><td class="num">' + (n + 1) + '</td><td><b>' + esc(x) + '</b></td>' + secs.map(function(u){ return '<td>' + tSel(u, x) + '</td>'; }).join('') +
+          '<td class="act"><button class="btn btn-sm" data-a="subren" data-v="' + esc(x) + '">Rename</button><button type="button" class="btn btn-sm more-dots" data-a="more" data-k="sub" data-v="' + esc(x) + '" aria-label="More for ' + esc(x) + '" aria-haspopup="menu">\u22ef</button></td></tr>'; }).join('') : '<tr><td colspan="9" class="sub">No subjects yet. Add the first one.</td></tr>') +
+      '</tbody></table></div><p class="sub">The subject teacher enters that subject\u2019s marks in the teacher app and can see the students of that section.</p></div>' +
       '<div class="panel"><h2>All classes</h2>' + overview + '</div>';
   };
+  MORE.sub = function(x){ var subs = subjectsOf(S.subClass); return (subs.indexOf(x) > 0 ? '<button class="btn btn-sm" data-a="subup" data-v="' + esc(x) + '">Move up</button>' : '') + '<button class="btn btn-sm btn-danger" data-a="subdel" data-v="' + esc(x) + '">Delete</button>'; };
   function subjSummary(t){ var o = []; t.forEach(function(x){ x.subs.forEach(function(s){ if (o.indexOf(s) < 0) o.push(s); }); }); return o.length <= 2 ? o.join(', ') : o.length + ' subjects'; }
   function tLabel(u){ return u.name + (u.subject ? ' · ' + (u.subject === 'All' ? 'Pre-primary' : u.subject) : ''); }
   VIEWS.subjectteachers = function(){
@@ -1737,7 +1775,7 @@ button,select,input{font:inherit;color:inherit}
             '<input type="checkbox" class="ta-chk" data-c="' + esc(c) + '" data-s="' + esc(x) + '"' + (on ? ' checked' : '') + '>' + (canTeach(u, gOf(c), x) ? '<b title="Main subject">★ ' + esc(x) + '</b>' : esc(x)) + (other ? ' <span class="sub">(' + esc(other.name.split(' ')[0]) + ')</span>' : !owner ? ' <span class="sub">(no teacher)</span>' : '') + '</label>'; }).join('') + '</div></td></tr>';
     }).join('');
     return '<div class="toolbar">' + bySeg + tsel + '<span class="spacer"></span></div>' +
-      '<div class="kpis">' + kpi('Subjects', count, esc(u.name)) + kpi('Classes', mine.length, esc(mine.map(function(x){ return cn(x.c); }).join(', ') || 'None yet')) + kpi('Class teacher of', ctOf(u).length ? ctOf(u).map(uName).join(', ') : 'None', 'Takes attendance') + kpi('Unassigned subjects', units().reduce(function(a,c){ return a + subjectsOf(gOf(c)).filter(function(x){ return !SUBT[c][x]; }).length; }, 0), 'Across all sections', 'warn') + '</div>' +
+      '<div class="kpis">' + kpi('Subjects', count, esc(u.name)) + kpi('Classes', mine.length, esc(mine.map(function(x){ return uName(x.c); }).join(', ') || 'None yet')) + kpi('Class teacher of', ctOf(u).length ? ctOf(u).map(uName).join(', ') : 'None', 'Takes attendance') + kpi('Unassigned subjects', units().reduce(function(a,c){ return a + subjectsOf(gOf(c)).filter(function(x){ return !SUBT[c][x]; }).length; }, 0), 'Across all sections', 'warn') + '</div>' +
       '<form class="panel" id="ta-form" data-id="' + u.id + '" novalidate><div class="row"><h2>Subjects for ' + esc(u.name) + (u.subject ? ' <span class="sub">· main subject: ' + esc(u.subject === 'All' ? 'Pre-primary (all subjects)' : u.subject) + '</span>' : '') + '</h2><span class="sub">Tick what this teacher teaches. ★ marks their main subject, but any subject can be ticked. A name in brackets means another teacher has it now; ticking moves it to ' + esc(u.name.split(' ')[0]) + '.</span></div>' +
         '<div class="tablewrap"><table><thead><tr><th>Class</th><th>Subjects</th></tr></thead><tbody>' + grid + '</tbody></table>' + pager + '</div>' +
         '<div class="row" style="justify-content:flex-end">' + (nDraft ? '<span class="sub" style="align-self:center;margin-right:auto">' + nDraft + ' unsaved change' + (nDraft > 1 ? 's' : '') + '</span>' : '') + '<button type="button" class="btn" data-a="tareset">Undo changes</button><button class="btn btn-primary" type="submit">Save assignments</button></div></form>';
@@ -2098,7 +2136,7 @@ button,select,input{font:inherit;color:inherit}
   function v(id){ var el = document.getElementById(id); return el ? el.value : ''; }
 
   // ================= render =================
-  var TITLES = { staffatt:['Staff attendance','Presence and leaves'], payroll:['Payroll','Salaries, owner only'], dues:['Outstanding dues','Fees still to pay, and reminders'], matric:['Matric batch','Board exams and Class 10'], promote:['New session','Move students up in April'], activity:['Activity log','Every change, kept for good'], announce:['Announcements','Messages to parents and teachers'], classteachers:['Classes','Sections, fees, class teachers'], subjects:['Subjects','Subjects and their teachers'], subjectteachers:['Subject teachers','Who teaches which subject'], collection:['Daily collection','Take fees, today\u2019s receipts'], dashboard:['Dashboard', SCHOOL], students:['Students','Profiles and concessions'], staff:['Staff','Records, logins and salaries'], attendance:['Attendance','Daily registers and alerts'], results:['Exams & results','Marks and result cards'], fees:['Fees','Monthly fees and challans'], expenses:['Expenses','Bills and purchases'], finance:['Finance','Money in, out and saved'], settings:['Settings','Profile, fee rules, holidays, exams'] };
+  var TITLES = { classes:['Classes','Sections, fees, class teachers'], staffatt:['Staff attendance','Presence and leaves'], payroll:['Payroll','Salaries, owner only'], dues:['Outstanding dues','Fees still to pay, and reminders'], matric:['Matric batch','Board exams and Class 10'], promote:['New session','Move students up in April'], activity:['Activity log','Every change, kept for good'], announce:['Announcements','Messages to parents and teachers'], classteachers:['Classes','Sections, fees, class teachers'], subjects:['Subjects','Subjects and their teachers'], subjectteachers:['Subject teachers','Who teaches which subject'], collection:['Daily collection','Take fees, today\u2019s receipts'], dashboard:['Dashboard', SCHOOL], students:['Students','Profiles and concessions'], staff:['Staff','Records, logins and salaries'], attendance:['Attendance','Daily registers and alerts'], results:['Exams & results','Marks and result cards'], fees:['Fees','Monthly fees and challans'], expenses:['Expenses','Bills and purchases'], finance:['Finance','Money in, out and saved'], settings:['Settings','Profile, fee rules, holidays, exams'] };
   var WEB_USERS = [
     { email:'owner@demoschool.pk', password:'demo1234', name:OWNER, role:'owner', title:'Owner / Principal' },
     { email:'admin@demoschool.pk', password:'demo1234', name:'Saima Khan', role:'admin', title:'Admin', staffId:13 },
@@ -2261,6 +2299,14 @@ button,select,input{font:inherit;color:inherit}
       openModal('Salaries · ' + (S.plPer === 'month' ? MNL[S.plMonth] + ' 2026' : S.plPer === 'year' ? 'Year 2026' : 'Session 2026-27'), '<p class="sub">From each person’s salary and increments in Staff & payroll' + (multi ? ', added up over ' + fm.length + ' months' : '') + '.</p><div class="tablewrap"><table><thead><tr><th>Name</th><th>Role</th><th class="r">' + (multi ? 'Total' : 'Salary') + '</th></tr></thead><tbody>' +
         srows.map(function(r){ return '<tr><td><b>' + esc(r.u.name) + '</b>' + (r.u.left ? ' ' + pill('Left', 'p-warn') : '') + '</td><td>' + esc(roleLabel(r.u)) + '</td><td class="r num">' + mnf(r.amt) + '</td></tr>'; }).join('') + '</tbody><tfoot><tr><td>Total</td><td>' + srows.length + ' staff</td><td class="r num">' + mnf(srows.reduce(function(a,r){ return a + r.amt; }, 0)) + '</td></tr></tfoot></table></div>'); }
     else if (a === 'noop'){ }
+    else if (a === 'clssave'){ var chg = 0, bad = '';
+      document.querySelectorAll('.cls-fee').forEach(function(inp){ var c = inp.dataset.c, n = parseInt(inp.value, 10); if (!(n >= 0)) bad = 'Enter the monthly fee of ' + cn(c) + '.'; else if (n !== classFee(c)){ CFEE[c] = n; chg++; } });
+      document.querySelectorAll('.cls-sec').forEach(function(inp){ var c = inp.dataset.c, L = inp.value.toUpperCase().split(/[^A-Z]+/).filter(Boolean); if (!L.length) L = ['A'];
+        var dropped = SECTIONS[c].filter(function(x){ return L.indexOf(x) < 0 && stuIn(c + '|' + x).length; }); if (dropped.length){ bad = cn(c) + '-' + dropped[0] + ' still has students: move them to another section first.'; return; }
+        if (L.join() !== SECTIONS[c].join()){ SECTIONS[c] = L; chg++; } });
+      if (bad){ toast(bad); return; } if (chg) log('classes', 'Classes saved (' + chg + ' change' + (chg === 1 ? '' : 's') + ')'); render(); toast(chg ? 'Classes saved.' : 'Nothing was changed.'); }
+    else if (a === 'clsadd') toast('In the app a new row appears at the bottom: type its name, sections and fee, then Save classes.');
+    else if (a === 'subcopy') toast('In the app you pick the classes that should get the same ' + subjectsOf(S.subClass).length + ' subjects as ' + cn(S.subClass) + '.');
     else if (a === 'staffseg'){ S.staffTab = val; S.page = {}; render(); }
     else if (a === 'staffback'){ var bu = staffById(val); delete bu.left; log('staff', bu.name + ' is back on the staff'); render(); toast(bu.name + ' is back on the staff.'); }
     else if (a === 'staffpin'){ var pu = staffById(val); openModal('Teacher app login', '<p><b>' + esc(pu.name) + '</b> signs in to the teacher app with their mobile number and a PIN.</p><p class="sub">Demo: in the app a new 6-digit PIN is made here, to give to the teacher.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>'); }
@@ -2326,7 +2372,7 @@ button,select,input{font:inherit;color:inherit}
       var tvH = function(){ return (tl.length ? table('tv', [{k:'c',label:'Class',h:function(x){ return '<b>' + uName(x.c) + '</b>'; }},{k:'s',label:'Subjects',h:function(x){ return esc(x.subs.join(', ')); }},{k:'x',label:'',act:1,h:function(x){ return '<button class="btn btn-sm" data-a="teachgo" data-v="' + esc(x.c) + '">Change</button>'; }}], tl, {}) : '<p>No subjects assigned yet.</p>') +
         '<p class="sub">Assign or change subjects in <b>Subject teachers</b>, by class or by teacher. The teacher then sees only these classes and subjects when entering marks.</p>' +
         '<div class="row" style="justify-content:flex-end"><button class="btn btn-primary" data-a="teachassign" data-v="' + tv.id + '">Assign subjects</button></div>'; }; openModal(esc(tv.name) + ' teaches', tvH(), false, tvH); }
-    else if (a === 'teachgo'){ S.stClass = val; S.subBy = 'class'; closeModal(); go('subjectteachers'); }
+    else if (a === 'teachgo'){ S.stClass = val; S.subBy = 'class'; closeModal(); go('subjects'); }
     else if (a === 'ancls'){ var dc = annDraft(); if (!val) dc.classes = []; else { var ix = dc.classes.indexOf(val); if (ix >= 0) dc.classes.splice(ix, 1); else dc.classes.push(val); } dc.to = dc.classes.length ? 'classes' : 'all'; render(); }
     else if (a === 'ancopy'){ var dq = annDraft(); if (!dq.title.trim() || !dq.body.trim() || /\[[^\]]*\]/.test(dq.title + dq.body)){ S.annErr = !dq.title.trim() ? 'Add a title.' : !dq.body.trim() ? 'Write the message.' : 'Fill in the parts in [square brackets] first.'; render(); return; }
       announcements.unshift({ id: annId++, date: DAYS[DAYS.length-1], time: nowTime(), title: dq.title.trim(), body: dq.body.trim(), to: dq.to, classes: dq.classes.slice(), parents: dq.parents, staff: dq.staff, teachers: dq.teachers, count: annReach(dq), status:'Sent', read: 0, by: S.user.name });
@@ -2342,7 +2388,7 @@ button,select,input{font:inherit;color:inherit}
     else if (a === 'annreuse'){ var ar = announcements.filter(function(x){ return x.id === +val; })[0]; S.ann = { title: ar.title, body: ar.body, to: ar.to, classes: ar.classes.slice(), parents: ar.parents !== false, staff: ar.staff, teachers: !!ar.teachers, when:'now', at:'2026-11-21T08:00' }; render(); window.scrollTo(0, 0); toast('Copied into the form. Edit it and send.'); }
     else if (a === 'subby'){ S.subBy = val; render(); }
     else if (a === 'tareset'){ S.taDraft = null; render(); toast('Changes undone.'); }
-    else if (a === 'teachassign'){ S.subBy = 'teacher'; S.subTeacher = +val; closeModal(); go('subjectteachers'); }
+    else if (a === 'teachassign'){ S.subBy = 'teacher'; S.subTeacher = +val; closeModal(); go('subjects'); }
     else if (a === 'subpick'){ S.subClass = val; render(); }
     else if (a === 'subadd') openModal('Add subject to ' + cn(S.subClass), subjectForm('add'), true);
     else if (a === 'subren') openModal('Rename subject', subjectForm('rename', val));
@@ -2408,7 +2454,7 @@ button,select,input{font:inherit;color:inherit}
     if (a === 'subt'){ S.subTeacher = +el.value; render(); return; }
     if (a === 'subcls'){ S.subClass = el.value; render(); return; }
     if (a === 'stcls'){ S.stClass = el.value; render(); return; }
-    if (a === 'subteach'){ if (el.value) SUBT[S.stClass][el.dataset.s] = +el.value; else delete SUBT[S.stClass][el.dataset.s]; var tu = staffById(el.value);
+    if (a === 'subteach'){ if (el.dataset.u) S.stClass = el.dataset.u; if (el.value) SUBT[S.stClass][el.dataset.s] = +el.value; else delete SUBT[S.stClass][el.dataset.s]; var tu = staffById(el.value);
       if (tu && tu.classes.indexOf(gOf(S.stClass)) < 0) tu.classes.push(gOf(S.stClass));
       render(); log('classes', el.dataset.s + ' in ' + uName(S.stClass) + (tu ? ' given to ' + tu.name : ' left without a teacher')); toast(el.dataset.s + ' in ' + uName(S.stClass) + (tu ? ' is now taught by ' + tu.name + '.' : ' has no teacher now.')); return; }
     if (a === 'colday'){ S.colDay = el.value; render(); return; }
