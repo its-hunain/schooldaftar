@@ -945,13 +945,16 @@ button,select,input{font:inherit;color:inherit}
         ], ar, { empty:'No former students.' });
     }
     var rows = students.filter(function(s){ return inCls(s, S.stuClass) && (S.stuFee === 'all' || (S.stuFee === 'due' ? owed(s) > 0 : S.stuFee === 'conc' ? !!concOf(s) : owed(s) === 0)) && match('stu', s.name + ' ' + s.father + ' ' + s.parent + ' ' + rollNo(s) + ' ' + s.bform); });
+    var STD = standings(), LATE = {}; students.forEach(function(s){ LATE[s.id] = lateDays(s, CUR).length; });
     var withC = students.filter(function(s){ return concOf(s); }), cTot = withC.reduce(function(x,s){ return x + concOf(s).amt; }, 0);
     return '<div class="kpis">' + kpi('Students', nf(students.length), students.filter(function(s){ return s.girl; }).length + ' girls, ' + students.filter(function(s){ return !s.girl; }).length + ' boys \u00b7 ' + units().length + ' sections') + kpi('With dues', students.filter(function(s){ return owed(s) > 0; }).length, 'Any fee type', 'warn') + kpiGo('With a concession', withC.length, mfmt(cTot) + ' off per month', '', 'settings') + kpi('Avg attendance (November)', Math.round(students.reduce(function(a,s){ return a + monthAttPct(s); },0)/students.length*100) + '%') + '</div>' +
       '<div class="toolbar">' + search('stu', 'Student, father, phone, roll no. or B-Form') + stat + sel('f-stucls','stucls', filterOpts(), S.stuClass, 'Class') + sel('f-stufee','stufee', [['all','All'],['due','Has dues'],['clear','No dues'],['conc','Has a concession']], S.stuFee, 'Fees') +
         '<span class="spacer"></span>' + exportBtns('student list') + '<button class="btn btn-primary" data-a="stuadd">Add student</button></div>' +
       table('stu', [
         {k:'id',label:'Roll No',v:rollNo,h:function(s){ return '<span class="num">' + rollNo(s) + '</span>'; }},
-        {k:'name',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<button class="linkish" data-a="profile" data-v="' + s.id + '">' + esc(s.name) + '</button>' + (s.repeat ? ' ' + pill('Repeating','p-warn') : ''); }},
+        {k:'name',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<button class="linkish" data-a="profile" data-v="' + s.id + '">' + esc(s.name) + '</button>' + (s.repeat ? ' ' + pill('Repeating','p-warn') : '') +
+          (STD[s.id] ? ' <span title="' + (STD[s.id].kind === 'top' ? 'Highest' : 'Lowest') + ' in ' + esc(cn(s.cls)) + ', ' + esc(STD[s.id].exam) + ': ' + STD[s.id].pct + '%">' + pill(STD[s.id].kind === 'top' ? '\u2605 Top in class' : '\u25bc Lowest in class', STD[s.id].kind === 'top' ? 'p-ok' : 'p-bad') + '</span>' : '') +
+          (LATE[s.id] >= 3 ? ' <span title="Came late ' + LATE[s.id] + ' times this month">' + pill('\u23f0 Often late', 'p-warn') + '</span>' : ''); }},
         {k:'father',label:'Father',v:function(s){ return s.father; }},
         {k:'cls',label:'Class',v:function(s){ return classes.indexOf(s.cls) * 10 + SECTIONS[s.cls].indexOf(s.sec); },h:function(s){ return sName(s); }},
         {k:'phone',label:'WhatsApp',v:function(s){ return s.parent; },h:function(s){ var n = sibsOf(s).length; return esc(s.parent) + (n ? ' <span class="sub" title="' + esc(sibsOf(s).map(function(x){ return x.name + ', ' + sName(x); }).join('; ')) + '">+' + n + ' sibling' + (n > 1 ? 's' : '') + '</span>' : ''); }},
@@ -1323,58 +1326,127 @@ button,select,input{font:inherit;color:inherit}
       table('staff', cols, rows);
   };
 
+  // ---- Attendance as in the app: Daily (sections and their registers), Monthly, Yearly and Late comers ----
+  var lateOverride = {};
+  function two(n){ return ('0' + n).slice(-2); }
+  // a student who was marked absent and then came: present, with the time. A few students come late often.
+  function lateAt(s, day){ var key = day + ':' + s.id; if (lateOverride[key] !== undefined) return lateOverride[key];
+    if (attOf(s, day) !== 'P' || attOverride[key]) return null;
+    var oft = hsh(s.id, 71) < .045, n = s.id * 1013 + +day.slice(8) * 37 + +day.slice(5,7) * 401, x = lrnd(n);
+    return x < (oft ? .2 : .01) ? '08:' + two(10 + Math.floor(lrnd(n + 7) * 40)) : null; }
+  function lrnd(n){ var x = Math.sin(n) * 10000; return x - Math.floor(x); }
+  function lateDays(s, m){ return schoolDays(m).map(function(d){ var t = lateAt(s, d); return t ? { date:d, time:t } : null; }).filter(Boolean); }
+  function t12(t){ var hh = +t.slice(0,2), mm = t.slice(3); return (((hh + 11) % 12) + 1) + ':' + mm + ' ' + (hh < 12 ? 'am' : 'pm'); }
+  function dShort(d){ return +d.slice(8) + ' ' + MN[+d.slice(5,7) - 1]; }
+  function dWeek(d){ var dt = new Date(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8)); return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][dt.getDay()] + ' ' + dt.getDate() + ' ' + MNL[dt.getMonth()]; }
+  function isSchoolDay(d){ var m = +d.slice(5,7) - 1; return d.slice(0,4) === '2026' && ATT_MONTHS.indexOf(m) >= 0 && schoolDays(m).indexOf(d) >= 0; }
+  function regTime(k){ var x = units().indexOf(k); return '08:' + two(2 + (x * 7) % 19); }
+  function regBy(k){ return ctName(k) || OWNER; }
+  function pctPill(p){ return p === null ? '<span class="sub">\u2014</span>' : pill(p + '%', p < 75 ? 'p-bad' : p < 90 ? 'p-warn' : 'p-ok'); }
+  // top and lowest of each class in the latest exam of the session that has marks (as the app's Students list shows them)
+  function standings(){ var res = {};
+    classes.forEach(function(c){ var list = students.filter(function(s){ return s.cls === c; });
+      for (var e = EXAMS.length - 1; e >= 0; e--){ var en = EXAMS[e][0], ps = list.map(function(s){ var p = pctOf(s, en); return p === null ? null : { s:s, p:Math.round(p * 1000) / 10 }; }).filter(Boolean);
+        if (!ps.length) continue; if (ps.length < 3) break;
+        var hi = Math.max.apply(null, ps.map(function(x){ return x.p; })), lo = Math.min.apply(null, ps.map(function(x){ return x.p; }));
+        if (hi === lo) break;
+        ps.forEach(function(x){ if (x.p === hi) res[x.s.id] = { kind:'top', exam:en, pct:x.p }; else if (x.p === lo) res[x.s.id] = { kind:'low', exam:en, pct:x.p }; });
+        break; } });
+    return res; }
   VIEWS.attendance = function(){
-    var viewSeg = '<div class="field">View<div class="seg" role="group" aria-label="Attendance view">' + [['daily','Daily register'],['month','Monthly summary'],['year','Yearly view']].map(function(x){ return '<button data-a="attview" data-v="' + x[0] + '" aria-pressed="' + (S.attView===x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
-    var all = stuIn(S.attClass), list = all.filter(function(s){ return match('att', s.name); });
-    var monthSel = S.attView === 'year' ? '' : sel('f-attm','attm', ATT_MONTHS.slice().reverse().map(function(m){ return [m, MNL[m] + ' 2026' + (m === CUR ? ' (so far)' : '')]; }), S.attMonth, 'Month');
-    var tools = '<div class="toolbar">' + viewSeg + sel('f-attcls','attcls', unitOpts(), S.attClass, 'Class') + monthSel +
-      (S.attView === 'daily' ? sel('f-attday','attday', schoolDays(S.attMonth).slice().reverse().map(function(d){ return [d, dayLabel(d)]; }), S.attDay, 'Date') : '') +
-      search('att', 'Student name') + '<span class="spacer"></span>' + exportBtns(S.attView === 'daily' ? 'attendance register' : S.attView === 'month' ? 'monthly attendance summary' : 'yearly attendance') + '</div>';
-
-    if (S.attView === 'daily'){
-      var c = function(x){ return all.filter(function(s){ return attOf(s, S.attDay) === x; }).length; };
-      return tools + '<div class="kpis">' + kpi('Present', c('P') + ' / ' + all.length, Math.round(c('P')/Math.max(all.length,1)*100) + '%') + kpi('Absent', c('A'), 'Parents alerted on WhatsApp', 'bad') + kpi('Leave', c('L'), 'No alert sent') + kpi('Class teacher', ctName(S.attClass) ? esc(ctName(S.attClass)) : 'Not assigned', ctName(S.attClass) ? 'Takes daily attendance' : 'Set it in Class teachers', ctName(S.attClass) ? '' : 'warn') + '</div>' +
-        '<p class="sub">You can correct any entry. Changes show up in reports straight away.</p>' +
-        table('att', [
-          {k:'roll',label:'Roll',v:function(s){ return all.indexOf(s) + 1; }},
-          {k:'name',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<b>' + esc(s.name) + '</b>'; }},
-          {k:'st',label:dayLabel(S.attDay),h:function(s){ var st = attOf(s, S.attDay); return '<span class="pal" role="group" aria-label="' + esc(s.name) + '">' + [['P','Present'],['A','Absent'],['L','Leave']].map(function(o){ return '<button class="' + (st===o[0]?'sel-'+o[0]:'') + '" data-a="att" data-v="' + s.id + '" data-s="' + o[0] + '" aria-pressed="' + (st===o[0]) + '" aria-label="' + o[1] + '">' + o[0] + '</button>'; }).join('') + '</span>'; }},
-          {k:'pm',label:'Present in ' + MN[S.attMonth],r:1,v:function(s){ return attCount(s, S.attMonth).P; },h:function(s){ var r = attCount(s, S.attMonth); return r.P + ' / ' + r.n; }},
-          {k:'pc',label:MN[S.attMonth] + ' %',r:1,v:function(s){ var r = attCount(s, S.attMonth); return r.P / r.n; },h:function(s){ var r = attCount(s, S.attMonth), p = r.P / r.n; return p < .75 ? pill(Math.round(p*100) + '%','p-bad') : Math.round(p*100) + '%'; }}
-        ], list, {});
+    if (['day','month','year','late'].indexOf(S.attView) < 0) S.attView = 'day';
+    if (!S.attDate) S.attDate = DAYS[DAYS.length-1];
+    var v = S.attView, today = DAYS[DAYS.length-1];
+    var seg = '<div class="field">View<div class="seg" role="group" aria-label="View">' + [['day','Daily'],['month','Monthly'],['year','Yearly'],['late','Late comers']].map(function(x){ return '<button type="button" data-a="attview" data-v="' + x[0] + '" aria-pressed="' + (v === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
+    var monthSel = sel('f-attm','attm', ATT_MONTHS.slice().reverse().map(function(m){ return [m, MNL[m] + ' 2026']; }), S.attMonth, 'Month');
+    var secSel = sel('f-attcls','attcls', unitOpts(), S.attClass, 'Section');
+    var tools = '<div class="toolbar">' + seg;
+    if (v === 'day'){
+      var d = S.attDate, open = isSchoolDay(d), wd = new Date(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8)).getDay();
+      var tot = { P:0, A:0, L:0, n:0 }, late = 0, absent = [];
+      if (open) units().forEach(function(u){ stuIn(u).forEach(function(s){ var x = attOf(s, d); tot[x]++; tot.n++; if (x === 'A') absent.push(s); if (lateAt(s, d)) late++; }); });
+      tools += '<label class="field" for="f-attd">Date<input id="f-attd" type="date" data-a="attdate" value="' + d + '" min="2026-01-01" max="' + today + '"></label><span class="spacer"></span>' +
+        (open ? '<button class="btn" data-a="attclose">Mark school closed</button>' : '') + '<button class="btn btn-primary" data-a="absalert" data-v="' + absent.length + '"' + (absent.length ? '' : ' disabled') + '>Absence alerts (' + absent.length + ')</button></div>';
+      if (!open) return tools + (wd === 0 || wd === 6 ? '<div class="banner p-info"><b>' + ['Sunday','','','','','','Saturday'][wd] + ', a weekly holiday.</b> No registers are taken, and none count. Weekly holidays are set in Settings.</div>'
+        : '<div class="banner p-info"><b>School closed on this day: Summer vacation.</b> Marked by ' + esc(OWNER) + '. No register is taken.</div>');
+      var us = units();
+      return tools + '<div class="kpis">' + kpi('Sections taken', us.length + ' / ' + us.length, 'All taken', 'ok') + kpi('Present', tot.n ? Math.round(tot.P / tot.n * 100) + '%' : '\u2014', tot.P + ' of ' + tot.n) +
+          kpi('Absent', tot.A, 'Parents can be told on WhatsApp', tot.A ? 'bad' : '') + kpi('On leave', tot.L) + (late ? kpiGo('Came late', late, 'Counted as present', '', 'attendance').replace('data-a="go" data-v="attendance"', 'data-a="attview" data-v="late"') : '') + '</div>' +
+        '<div class="tablewrap"><table><thead><tr><th>Section</th><th>Class teacher</th><th>Status</th><th class="r">Present</th><th class="r">Absent</th><th class="r">Leave</th><th></th></tr></thead><tbody>' +
+        us.map(function(u){ var c = { P:0, A:0, L:0 }; stuIn(u).forEach(function(s){ c[attOf(s, d)]++; }); var t = ctName(u);
+          return '<tr><td><b>' + esc(uName(u)) + '</b></td><td>' + (t ? esc(t) : '<span class="sub">None</span>') + '</td><td>' + pill('Taken \u00b7 ' + esc(regBy(u)) + ' \u00b7 ' + regTime(u), 'p-ok') + '</td>' +
+            '<td class="r num">' + c.P + '</td><td class="r num">' + c.A + '</td><td class="r num">' + c.L + '</td><td class="act"><button class="btn btn-sm" data-a="regopen" data-v="' + u + '">Open</button></td></tr>'; }).join('') +
+        '</tbody></table></div>';
     }
-
-    if (S.attView === 'month'){
-      var m = S.attMonth, cnt = {}; all.forEach(function(s){ cnt[s.id] = attCount(s, m); });
-      var pct = function(s){ return cnt[s.id].P / cnt[s.id].n; };
-      var avg = all.reduce(function(a,s){ return a + pct(s); },0) / Math.max(all.length,1);
-      return tools + '<div class="kpis">' + kpi('Class average', Math.round(avg*100) + '%', MNL[m] + ' · ' + schoolDays(m).length + ' school days') + (function(){ var n = all.filter(function(s){ return pct(s) < .75; }).length; return kpi('Below 75%', n + ' students', n ? 'Parents may need a call' : 'Everyone is above 75%', n ? 'bad' : 'ok'); })() +
-          kpi('Full attendance', all.filter(function(s){ return cnt[s.id].P === cnt[s.id].n; }).length + ' students', 'Not a single day missed', 'ok') + kpi('Total absences', all.reduce(function(a,s){ return a + cnt[s.id].A; },0), 'Days, whole class') + '</div>' +
+    if (v === 'late'){
+      var lu = S.lateUnit || 'all', m0 = S.attMonth;
+      tools += monthSel + sel('f-lateu','lateu', [['all','All classes']].concat(unitOpts()), lu, 'Class') + search('att', 'Student name') + '<span class="spacer"></span></div>';
+      var rows = students.filter(function(s){ return (lu === 'all' || uOf(s) === lu) && match('att', s.name); }).map(function(s){ return { s:s, days:lateDays(s, m0) }; }).filter(function(r){ return r.days.length; })
+        .sort(function(a,b){ return b.days.length - a.days.length || a.s.name.localeCompare(b.s.name); });
+      var tl = rows.reduce(function(a,r){ return a + r.days.length; }, 0), often = rows.filter(function(r){ return r.days.length >= 3; }), fams = {};
+      often.forEach(function(r){ fams[r.s.parent] = 1; });
+      var nf3 = Object.keys(fams).length;
+      return tools + '<div class="kpis">' + kpi('Late arrivals, ' + MNL[m0] + ' 2026', tl, 'Counted as present') + kpi('Students who came late', rows.length) + kpi('Late 3 times or more', often.length, '', often.length ? 'warn' : 'ok') + '</div>' +
+        '<div class="row" style="justify-content:flex-end">' + exportBtns('Late comers ' + MNL[m0] + ' 2026') + '<button class="btn btn-primary" data-a="lateremind" data-v="' + nf3 + '" title="WhatsApp message to the parents of students late 3 times or more this month"' + (nf3 ? '' : ' disabled') + '>Remind parents (' + nf3 + ')</button></div>' +
+        table('late', [
+          {k:'name',label:'Student',v:function(r){ return r.s.name; },h:function(r){ return '<button class="linkish" data-a="profile" data-v="' + r.s.id + '">' + esc(r.s.name) + '</button>'; }},
+          {k:'unit',label:'Class',v:function(r){ return sName(r.s); }},
+          {k:'n',label:'Times late',r:1,v:function(r){ return r.days.length; },h:function(r){ return r.days.length >= 3 ? pill(String(r.days.length), 'p-bad') : '<span class="num">' + r.days.length + '</span>'; }},
+          {k:'days',label:'Days and time',v:function(r){ return r.days.map(function(x){ return dShort(x.date) + ' ' + t12(x.time); }).join(', '); },h:function(r){ return '<span style="white-space:normal">' + r.days.map(function(x){ return dShort(x.date) + ' ' + t12(x.time); }).join(', ') + '</span>'; }}
+        ], rows, { empty:'Nobody came late this month. A late arrival is recorded when a student saved as absent is made present and the teacher answers \u201cCame late\u201d.' });
+    }
+    var all = stuIn(S.attClass), list = all.filter(function(s){ return match('att', s.name + ' ' + s.father + ' ' + rollNo(s)); }), un = uName(S.attClass);
+    tools += (v === 'month' ? monthSel : '') + secSel + search('att', 'Student name') + '<span class="spacer"></span></div>';
+    if (v === 'month'){
+      var m = S.attMonth, cnt = {}; all.forEach(function(s){ var r = attCount(s, m); r.pct = r.n ? Math.round(r.P / r.n * 100) : null; cnt[s.id] = r; });
+      var low = all.filter(function(s){ return cnt[s.id].pct !== null && cnt[s.id].pct < 75; }).length, full = all.filter(function(s){ return cnt[s.id].n && cnt[s.id].P === cnt[s.id].n; }).length;
+      var plural = function(n){ return n + ' student' + (n === 1 ? '' : 's'); };
+      return tools + '<div class="kpis">' + kpi('Class average', all.length ? Math.round(all.reduce(function(a,s){ return a + (cnt[s.id].pct || 0); }, 0) / all.length) + '%' : '\u2014', un + ' \u00b7 ' + schoolDays(m).length + ' school days') +
+          kpi('Below 75%', plural(low), low ? 'Parents may need a call' : 'Everyone is above 75%', low ? 'bad' : 'ok') + kpi('Full attendance', plural(full), 'Not a single day missed', 'ok') +
+          kpi('Total absences', all.reduce(function(a,s){ return a + cnt[s.id].A; }, 0), 'Days, whole section') + '</div>' +
+        '<div class="toolbar"><span class="spacer"></span>' + exportBtns('Attendance ' + un + ' ' + MNL[m] + ' 2026') + '</div>' +
         table('attm', [
-          {k:'roll',label:'Roll',v:function(s){ return all.indexOf(s) + 1; }},
-          {k:'name',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<b>' + esc(s.name) + '</b>'; }},
+          {k:'roll',label:'Roll No',v:rollNo},
+          {k:'name',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<button class="linkish" data-a="profile" data-v="' + s.id + '">' + esc(s.name) + '</button><div class="sub">' + esc(s.father) + '</div>'; }},
           {k:'p',label:'Present',r:1,v:function(s){ return cnt[s.id].P; }},
           {k:'a',label:'Absent',r:1,v:function(s){ return cnt[s.id].A; },h:function(s){ return cnt[s.id].A ? '<span style="color:var(--bad);font-weight:600">' + cnt[s.id].A + '</span>' : '0'; }},
           {k:'l',label:'Leave',r:1,v:function(s){ return cnt[s.id].L; }},
           {k:'d',label:'School days',r:1,v:function(s){ return cnt[s.id].n; }},
-          {k:'pc',label:'Attendance',r:1,v:pct,h:function(s){ var p = pct(s); return pill(Math.round(p*100) + '%', p < .75 ? 'p-bad' : p < .9 ? 'p-warn' : 'p-ok'); }}
-        ], list, {});
+          {k:'pc',label:'Attendance',r:1,v:function(s){ return cnt[s.id].pct; },h:function(s){ return pctPill(cnt[s.id].pct); }}
+        ], list, { empty:'No students in this section.' });
     }
-
-    var yr = {}; all.forEach(function(s){ var tp = 0, tn = 0; yr[s.id] = {}; ATT_MONTHS.forEach(function(m){ var r = attCount(s, m); yr[s.id][m] = r.P / r.n; tp += r.P; tn += r.n; }); yr[s.id].all = tp / tn; });
-    var cavg = function(m){ return all.reduce(function(a,s){ return a + yr[s.id][m]; },0) / Math.max(all.length,1); };
-    var worst = ATT_MONTHS.slice().sort(function(a,b){ return cavg(a) - cavg(b); })[0];
-    var cell = function(p){ return p < .75 ? '<span style="color:var(--bad);font-weight:700">' + Math.round(p*100) + '</span>' : p < .9 ? '<span style="color:var(--warn)">' + Math.round(p*100) + '</span>' : String(Math.round(p*100)); };
-    return tools + '<div class="kpis">' + kpi('Year average', Math.round(cavg('all')*100) + '%', 'Jan–Nov 2026, ' + ATT_MONTHS.length + ' school months') + kpi('Lowest month', MNL[worst], Math.round(cavg(worst)*100) + '% for ' + uName(S.attClass), 'warn') +
-        (function(){ var n = all.filter(function(s){ return yr[s.id].all < .75; }).length; return kpi('Below 75% for the year', n + ' students', n ? 'Needs follow-up' : 'Everyone is above 75%', n ? 'bad' : 'ok'); })() + kpi('Summer vacation', 'Jun–Jul', 'No school days') + '</div>' +
-      '<p class="sub">Each cell is the % of school days present that month. <span style="color:var(--bad);font-weight:700">Red</span> is below 75%, <span style="color:var(--warn)">orange</span> is 75–90%.</p>' +
+    // the session month by month, April to now (June and July are the summer vacation: no registers)
+    var MS = [3,4,5,6,7,8,9,10], yr = {};
+    all.forEach(function(s){ var tp = 0, tn = 0; yr[s.id] = {}; MS.forEach(function(m){ if (ATT_MONTHS.indexOf(m) < 0){ yr[s.id][m] = null; return; } var r = attCount(s, m); yr[s.id][m] = Math.round(r.P / r.n * 100); tp += r.P; tn += r.n; }); yr[s.id].all = tn ? Math.round(tp / tn * 100) : null; });
+    var avg = function(m){ var vs = all.map(function(s){ return yr[s.id][m]; }).filter(function(x){ return x !== null; }); return vs.length ? Math.round(vs.reduce(function(a,x){ return a + x; }, 0) / vs.length) : null; };
+    var used = MS.filter(function(m){ return ATT_MONTHS.indexOf(m) >= 0; }), worst = used.slice().sort(function(a,b){ return avg(a) - avg(b); })[0];
+    var below = all.filter(function(s){ return yr[s.id].all !== null && yr[s.id].all < 75; }).length;
+    var cell = function(p){ return p === null ? '<span class="sub">\u00b7</span>' : '<span' + (p < 75 ? ' style="color:var(--bad);font-weight:700"' : p < 90 ? ' style="color:var(--warn)"' : '') + '>' + p + '</span>'; };
+    return tools + '<div class="kpis">' + kpi('Year average', avg('all') === null ? '\u2014' : avg('all') + '%', un + ' \u00b7 ' + used.length + ' months with registers') + kpi('Lowest month', MNL[worst], avg(worst) + '% for ' + un, 'warn') +
+        kpi('Below 75% for the year', below + ' student' + (below === 1 ? '' : 's'), below ? 'Needs follow-up' : 'Everyone is above 75%', below ? 'bad' : 'ok') + '</div>' +
+      '<div class="toolbar"><p class="sub" style="margin:0">Each cell is the % of school days present that month. Red is below 75%, orange 75 to 90%.</p><span class="spacer"></span>' + exportBtns('Attendance ' + un + ' year') + '</div>' +
       table('atty', [
-        {k:'name',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<b>' + esc(s.name) + '</b>'; }}
-      ].concat(ATT_MONTHS.map(function(m){ return {k:'m' + m,label:MN[m] + (m === CUR ? '*' : ''),r:1,v:function(s){ return yr[s.id][m]; },h:function(s){ return cell(yr[s.id][m]); }}; })).concat([
-        {k:'all',label:'Year',r:1,v:function(s){ return yr[s.id].all; },h:function(s){ var p = yr[s.id].all; return pill(Math.round(p*100) + '%', p < .75 ? 'p-bad' : p < .9 ? 'p-warn' : 'p-ok'); }}
-      ]), list, {foot:'<tfoot><tr><td>Class average</td>' + ATT_MONTHS.map(function(m){ return '<td class="r num">' + Math.round(cavg(m)*100) + '</td>'; }).join('') + '<td class="r num">' + Math.round(cavg('all')*100) + '%</td></tr></tfoot>'}) +
-      '<p class="sub">* November so far</p>';
+        {k:'name',label:'Student',v:function(s){ return s.name; },h:function(s){ return '<button class="linkish" data-a="profile" data-v="' + s.id + '">' + esc(s.name) + '</button>'; }}
+      ].concat(MS.map(function(m){ return {k:'m' + m,label:MN[m] + (m === CUR ? '*' : ''),r:1,v:function(s){ return yr[s.id][m]; },h:function(s){ return cell(yr[s.id][m]); }}; })).concat([
+        {k:'all',label:'Year',r:1,v:function(s){ return yr[s.id].all; },h:function(s){ return pctPill(yr[s.id].all); }}
+      ]), list, { empty:'No students in this section.', foot:'<tfoot><tr><td>Class average</td>' + MS.map(function(m){ var a = avg(m); return '<td class="r num">' + (a === null ? '\u00b7' : a) + '</td>'; }).join('') + '<td class="r num">' + (avg('all') === null ? '\u2014' : avg('all') + '%') + '</td></tr></tfoot>' }) +
+      '<p class="sub">* ' + MNL[CUR] + ' 2026 so far. Months without registers show a dot.</p>';
   };
+  // the register of one section on one day, as in the app: tap a name to change it
+  var REG_WORD = { P:'Present', A:'Absent', L:'Leave' }, REG_KIND = { P:'p-ok', A:'p-bad', L:'p-warn' };
+  function regHtml(){
+    var R = S.reg, list = stuIn(R.k), c = { P:0, A:0, L:0 }; list.forEach(function(s){ c[R.marks[s.id]]++; });
+    return '<div class="form"><div class="row"><b>' + esc(uName(R.k)) + ' \u00b7 ' + dWeek(R.d) + '</b><span class="sub">Taken by ' + esc(regBy(R.k)) + '</span></div>' +
+      '<div class="row" style="justify-content:flex-start;gap:8px">' + pill(c.P + ' present', 'p-ok') + pill(c.A + ' absent', 'p-bad') + pill(c.L + ' leave', 'p-warn') + '</div>' +
+      '<p class="sub">This register is saved. Tap a name to change it: came late (and when), present, leave or absent.</p>' +
+      '<div class="reg">' + list.map(function(s, i){ var mk = R.marks[s.id];
+        return '<button type="button" class="reg-row m-' + mk + '" data-a="regtap" data-v="' + s.id + '"><span class="sub num" style="width:26px">' + (i + 1) + '</span><span style="flex:1;text-align:left"><b>' + esc(s.name) + '</b><span class="sub"> \u00b7 ' + esc(s.father) + '</span></span>' +
+          (mk === 'P' && R.late[s.id] ? pill('Late \u00b7 ' + R.late[s.id], 'p-info') : '') + pill(REG_WORD[mk], REG_KIND[mk]) + '</button>' +
+          (R.ask === s.id ? '<div class="panel" style="margin:0 0 6px"><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><b>' + esc(s.name) + '</b>' +
+            '<label class="field" for="reg-t" style="flex-direction:row;align-items:center;gap:6px">Came at<input id="reg-t" type="time" value="' + (R.late[s.id] || '08:20') + '" style="width:auto"></label>' +
+            '<button type="button" class="btn btn-sm" data-a="regset" data-v="T">Came late</button><button type="button" class="btn btn-sm" data-a="regset" data-v="P">Present</button><button type="button" class="btn btn-sm" data-a="regset" data-v="L">Leave</button><button type="button" class="btn btn-sm" data-a="regset" data-v="A">Absent</button></div></div>' : ''); }).join('') + '</div>' +
+      '<button class="btn btn-primary" data-a="regsave">Save changes</button></div>';
+  }
 
   var TEMPLATES = [
     ['Holiday', 'School closed', 'Assalam o Alaikum! [School] will remain closed on [day, date] due to [reason]. Classes resume on [day]. Shukriya.'],
@@ -1998,7 +2070,16 @@ button,select,input{font:inherit;color:inherit}
     else if (a === 'slip'){ if (isAdm()) return; var iu = staffById(val); openModal('Increment slip', slipHtml(iu, iu.incs[iu.incs.length-1])); }
     else if (a === 'slipsend'){ closeModal(); toast('Increment slip sent to ' + val + ' on WhatsApp.'); }
     // attendance
-    else if (a === 'attview'){ S.attView = val; render(); }
+    else if (a === 'attview'){ S.attView = val; S.page = {}; render(); }
+    else if (a === 'regopen'){ var rl = stuIn(val), rm = {}, rt = {}; rl.forEach(function(s){ rm[s.id] = attOf(s, S.attDate); var lt = lateAt(s, S.attDate); if (lt) rt[s.id] = lt; }); S.reg = { k:val, d:S.attDate, marks:rm, late:rt, ask:null }; openModal('Attendance register', regHtml(), true); }
+    else if (a === 'regtap'){ S.reg.ask = S.reg.ask === +val ? null : +val; openModal('Attendance register', regHtml(), true); }
+    else if (a === 'regset'){ var rs = S.reg, sid = rs.ask; if (val === 'T'){ var tv = document.getElementById('reg-t'); rs.marks[sid] = 'P'; rs.late[sid] = tv && tv.value ? tv.value : '08:20'; } else { rs.marks[sid] = val; delete rs.late[sid]; } rs.ask = null; openModal('Attendance register', regHtml(), true); }
+    else if (a === 'regsave'){ var rg = S.reg, nch = 0; stuIn(rg.k).forEach(function(s){ var was = attOf(s, rg.d), wl = lateAt(s, rg.d), now = rg.marks[s.id], nl = now === 'P' ? (rg.late[s.id] || null) : null;
+        if (was !== now || wl !== nl){ nch++; attOverride[rg.d + ':' + s.id] = now; lateOverride[rg.d + ':' + s.id] = nl; log('attendance', 'Changed ' + s.name + ' (' + sName(s) + ') on ' + dayLabel(rg.d) + ' from ' + REG_WORD[was] + (wl ? ' (late ' + wl + ')' : '') + ' to ' + REG_WORD[now] + (nl ? ' (late ' + nl + ')' : '')); } });
+      closeModal(); render(); toast(nch ? 'Attendance saved.' : 'Nothing was changed.'); }
+    else if (a === 'attclose') openModal('Mark school closed', '<p>For days the school does not open: heavy rain, a sudden holiday, or a vacation. No register is taken on those days for students or staff, and they do not count in anyone’s attendance.</p><p class="sub">Demo: the sample school stays open.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>');
+    else if (a === 'absalert') openModal('Absence alerts · ' + S.attDate, '<p>In the app, Scolvio opens WhatsApp with each parent’s message ready, one after another: ' + val + ' students absent on ' + dWeek(S.attDate) + '.</p><p class="sub">Demo: nothing is sent.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>');
+    else if (a === 'lateremind') openModal('Late comers · ' + MNL[S.attMonth] + ' 2026', '<p>Only students late 3 times or more in ' + MNL[S.attMonth] + '. Brothers and sisters with the same WhatsApp number get one message: ' + val + ' families.</p><p class="sub">Demo: nothing is sent.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="mclose">Close</button></div>');
     else if (a === 'att'){ var as0 = byId(val), was = attOf(as0, S.attDay); attOverride[S.attDay + ':' + val] = el.dataset.s; if (was !== el.dataset.s) log('attendance', 'Changed ' + as0.name + ' (' + sName(as0) + ') on ' + dayLabel(S.attDay) + ' from ' + was + ' to ' + el.dataset.s, false, { act:'revertAtt', sid: as0.id, day: S.attDay, old: was, before: was, after: el.dataset.s }); render(); toast('Attendance updated' + (el.dataset.s === 'A' ? '. The parent gets an absence alert.' : '.')); }
     // results
     else if (a === 'sendres'){
@@ -2117,7 +2198,9 @@ button,select,input{font:inherit;color:inherit}
       render(); log('classes', el.dataset.s + ' in ' + uName(S.stClass) + (tu ? ' given to ' + tu.name : ' left without a teacher')); toast(el.dataset.s + ' in ' + uName(S.stClass) + (tu ? ' is now taught by ' + tu.name + '.' : ' has no teacher now.')); return; }
     if (a === 'colday'){ S.colDay = el.value; render(); return; }
     if (a === 'colm'){ S.colMethod = el.value; render(); return; }
-    if (a === 'attm'){ S.attMonth = +el.value; var ds = schoolDays(S.attMonth); S.attDay = ds[ds.length-1]; render(); return; }
+    if (a === 'attm'){ S.attMonth = +el.value; var ds = schoolDays(S.attMonth); S.attDay = ds[ds.length-1]; S.page = {}; render(); return; }
+    if (a === 'attdate'){ S.attDate = el.value && el.value <= DAYS[DAYS.length-1] ? el.value : DAYS[DAYS.length-1]; render(); return; }
+    if (a === 'lateu'){ S.lateUnit = el.value; S.page = {}; render(); return; }
     if (a === 'duescls'){ S.duesCls = el.value; S.page = {}; render(); return; }
     if (a === 'duesmode'){ S.duesMode = el.value; S.page = {}; render(); return; }
     if (a === 'feemo'){ S.feeMonth = +el.value; S.page = {}; render(); return; }
