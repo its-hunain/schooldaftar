@@ -1944,7 +1944,7 @@ button,select,input{font:inherit;color:inherit}
     var total = function(r){ return r.it.amount + (r.fine ? r.fine.amount : 0); };
     var billed = list.reduce(function(a,i){ return a + i.amount; }, 0), paid = list.filter(function(i){ return i.paid; }).reduce(function(a,i){ return a + i.amount; }, 0);
     var owedL = list.filter(function(i){ return !i.paid; }), owedStu = {}; owedL.forEach(function(i){ owedStu[i.s.id] = 1; });
-    var shown = rows.filter(function(r){ var i = r.it; return (S.feeType === 'all' || i.type === S.feeType || (r.fine && S.feeType === 'fine')) && inCls(i.s, S.feeClass) && match('fees', i.s.name + ' ' + rollNo(i.s) + ' ' + i.label) && (S.feeSt === 'all' || (S.feeSt === 'due' ? !i.paid : i.paid)); })
+    var shown = rows.filter(function(r){ var i = r.it; return (S.feeType === 'all' || i.type === S.feeType || (r.fine && S.feeType === 'fine')) && inCls(i.s, S.feeClass) && match('fees', i.s.name + ' ' + rollNo(i.s) + ' ' + i.label + (i.paid && paidRcpt(i.key) ? ' #' + paidRcpt(i.key).no : '')) && (S.feeSt === 'all' || (S.feeSt === 'due' ? !i.paid : i.paid)); })
       .sort(function(a,b){ return rollNo(a.it.s) - rollNo(b.it.s); });
     var overdue = mo < CUR || true;
     return '<div class="toolbar">' + sel('f-fmo','feemo', [[CUR, MNL[CUR] + ' 2026 (this month)']], mo, 'Month') +
@@ -1952,7 +1952,7 @@ button,select,input{font:inherit;color:inherit}
       '<div class="kpis">' + kpi('Billed, ' + MNL[mo] + ' 2026', mfmt(billed), list.length + ' fee items') + kpi('Collected', mfmt(paid), billed ? Math.round(paid / billed * 100) + '%' : '\u2014', 'ok') +
         kpi('Still due', mfmt(billed - paid), Object.keys(owedStu).length + ' students', 'warn') + kpi('Rules', 'Due ' + ordinal(FEESET.due), 'Late fine Rs ' + mnf(FEESET.fine) + ' \u00b7 sibling ' + FEESET.sib + '% off') + '</div>' +
       '<p class="sub">Fees are made on their own every month (with concessions), new admissions included. After the ' + ordinal(FEESET.due) + ', unpaid fees get the late fine of Rs ' + mnf(FEESET.fine) + ' once. Waive a fine from the \u22ef on its row. To let a student off a month\u2019s tuition, the owner edits it to 0.</p>' +
-      '<div class="toolbar">' + search('fees', 'Student, roll no. or fee') + sel('f-fcls','feecls', filterOpts(), S.feeClass, 'Class') + '<span class="spacer"></span>' + exportBtns('Fees ' + MNL[mo] + ' 2026') +
+      '<div class="toolbar">' + search('fees', 'Student, roll no., fee or receipt no.') + sel('f-fcls','feecls', filterOpts(), S.feeClass, 'Class') + '<span class="spacer"></span>' + exportBtns('Fees ' + MNL[mo] + ' 2026') +
         sel('f-ftype','feetype', [['all','All fee types']].concat(FEE_TYPES), S.feeType, 'Fee type') +
         '<div class="field">Status<div class="seg" role="group" aria-label="Status">' + [['all','All'],['due','Due'],['paid','Paid']].map(function(x){ return '<button type="button" data-a="feeseg" data-v="' + x[0] + '" aria-pressed="' + (S.feeSt === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div></div>' +
       table('fees', [
