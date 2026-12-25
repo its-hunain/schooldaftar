@@ -660,6 +660,9 @@ button,select,input{font:inherit;color:inherit}
     items.forEach(function(i){ if (i.type === 'tuition'){ i.t.paid = true; i.t.amt = i.amount; } else if (i.fine){ i.t.finePaid = true; i.t.fineAmt = i.amount; } else i.c.paid = true; });
     payments.push(r); log('fees', 'Collected ' + fmt(r.amount) + ' from ' + s.name + ' (' + sName(s) + '), receipt #' + r.no + ', ' + method); return r;
   }
+  // the receipt that paid a fee item, for the date and time on the Fees page (as in the app)
+  function paidRcpt(key){ for (var k = payments.length - 1; k >= 0; k--) if (payments[k].items.some(function(x){ return x.key === key; })) return payments[k]; return null; }
+  function paidWhen(r){ return new Date(r.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' }) + (r.time ? ', ' + r.time : ''); }
   function undoItem(key){
     payments.forEach(function(r){ var before = r.items.length; r.items = r.items.filter(function(x){ return x.key !== key; }); if (r.items.length !== before) r.amount = r.items.reduce(function(a,x){ return a + x.amount; }, 0); });
     payments = payments.filter(function(r){ return r.items.length; });
@@ -1958,7 +1961,7 @@ button,select,input{font:inherit;color:inherit}
         {k:'cls',label:'Class',v:function(r){ return sName(r.it.s); }},
         {k:'label',label:'Fee',v:function(r){ return r.it.label.replace(/ \(.*\)$/, '') + (r.fine ? ' + late fine' : ''); },h:function(r){ var c = r.it.type === 'tuition' ? concOf(r.it.s) : null; return esc(MNL[itemMonth(r.it)] && r.it.type === 'tuition' ? MNL[itemMonth(r.it)] + ' 2026 tuition' : r.it.label) + (c ? '<div class="sub" style="color:var(--info)">' + esc(c.label) + ' off (fee ' + mnf(r.it.s.fee) + ')</div>' : '') + (r.fine ? '<div class="sub">' + mnf(r.it.amount) + ' tuition + ' + mnf(r.fine.amount) + ' late fine</div>' : ''); }},
         {k:'amt',label:'Amount',r:1,v:total,h:function(r){ return mnf(total(r)); }},
-        {k:'st',label:'Status',v:function(r){ return r.it.paid ? 1 : 0; },h:function(r){ var i = r.it; return i.paid ? pill('Paid','p-ok') : pill(overdue ? 'Overdue' : 'Due', overdue || i.fine ? 'p-bad' : 'p-warn'); }},
+        {k:'st',label:'Status',v:function(r){ return r.it.paid ? 1 : 0; },h:function(r){ var i = r.it, pr = i.paid && paidRcpt(i.key); return i.paid ? (pr ? pill('Paid \u00b7 #' + pr.no, 'p-ok') + '<div class="sub">' + paidWhen(pr) + '</div>' : pill('Paid','p-ok')) : pill(overdue ? 'Overdue' : 'Due', overdue || i.fine ? 'p-bad' : 'p-warn'); }},
         {k:'x',label:'',act:1,h:function(r){ var i = r.it; if (i.paid) return ''; return '<button class="btn btn-sm btn-primary" data-a="pay" data-v="' + i.key + '">Collect</button><button type="button" class="btn btn-sm more-dots" data-a="feemore" data-v="' + i.key + '" data-f="' + (r.fine ? r.fine.key : '') + '" aria-label="More for ' + esc(i.s.name) + ', ' + esc(i.label) + '" aria-haspopup="menu">\u22ef</button>'; }}
       ], shown);
   };
