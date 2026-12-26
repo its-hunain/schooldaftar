@@ -1025,19 +1025,26 @@ button,select,input{font:inherit;color:inherit}
         F('Brothers and sisters here', sib.length ? esc(sib.map(function(x){ return x.name + ' (' + sName(x) + ')'; }).join(', ')) : 'None')) + '</div>' + res +
       // everyday actions on the right, Edit last; the rare and serious ones on the left, apart, as in the app
       '<div class="row prof-acts"><span class="row" style="gap:6px">' + (!left && office ? '<button class="btn" data-a="stuleave" data-v="' + s.id + '">Leaves school</button>' : '') + (office ? '<button class="btn btn-danger" data-a="studel" data-v="' + s.id + '">Delete record</button>' : '') + '</span>' +
-        '<span class="row" style="gap:8px">' + (left ? (office ? (s.slcNo ? '<button class="btn btn-primary" data-a="slcview" data-v="' + s.id + '">Leaving certificate</button>' : '<button class="btn btn-primary" data-a="slcissue" data-v="' + s.id + '">Issue certificate</button>') : '') : '<button class="btn" data-a="plink" data-v="' + s.id + '">Parents link</button><button class="btn btn-primary" data-a="stuedit" data-v="' + s.id + '">Edit</button>') + '</span></div>';
+        '<span class="row" style="gap:8px">' + (left ? (office ? (s.slcNo ? '<button class="btn btn-primary" data-a="slcview" data-v="' + s.id + '">Leaving certificate</button>' : '<button class="btn btn-primary" data-a="slcissue" data-v="' + s.id + '">Issue certificate</button>') : '') : '<button class="btn" data-a="plink" data-v="' + s.id + '">Parents portal</button><button class="btn btn-primary" data-a="stuedit" data-v="' + s.id + '">Edit</button>') + '</span></div>';
   }
   // ---------- parents link (as in the app): one secret page per family, opened on the parent's phone without a login ----------
   // a made-up key for the demo (the app makes a random one); never the phone number
   function ppKey(ph){ var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', k = ''; for (var i = 0; i < 24; i++) k += abc[Math.floor(hsh(ph.length * 131 + i * 17 + +ph.replace(/\D/g, '').slice(-6), 211 + i) * abc.length)]; return k; }
   function time12(t){ var h = +t.slice(0,2); return (h % 12 || 12) + ':' + t.slice(3,5) + ' ' + (h < 12 ? 'am' : 'pm'); }
   function famOf(s){ return [s].concat(sibsOf(s)).sort(function(a,b){ return a.id - b.id; }); }
+  // demo: families whose parent has set a PIN (the app keeps this per family); the rest still need the invite
+  function ppJoined(s){ return hsh(+s.parent.replace(/\D/g, '').slice(-5), 77) < 0.35; }
   function plinkHtml(s){
-    var fam = famOf(s), names = fam.map(function(x){ return x.name.split(' ')[0]; }).join(', '), link = 'https://yourschool.scolvio.com/parent#' + ppKey(s.parent);
-    return '<p>One page for the family' + (fam.length > 1 ? ' (<b>' + esc(names) + '</b>)' : '') + ': fees due and paid, attendance, results and the school’s notices. It opens on the parent’s phone without any login.</p>' +
-      '<div class="slip"><div class="row"><span>Link</span><b class="num" style="word-break:break-all">' + link + '</b></div><div class="row"><span>Send to</span><b class="num">' + esc(s.parent) + '</b></div></div>' +
-      chat(['Assalam o Alaikum! ' + esc(SCHOOL) + ' ki taraf se ' + esc(names) + ' ka parents page:<br>' + link + '<br>Is link par fees, haazri (attendance), results aur school ke notices dekh sakte hain. Ye link sirf aap ke liye hai, kisi aur ko na bhejein.'], 'Demo: nothing is sent. Fees change on the page as soon as they are collected; attendance, results and notices once a day, when the office opens Scolvio.') +
-      '<div class="row" style="justify-content:flex-end;gap:8px;flex-wrap:wrap"><button class="btn" data-a="plnew" data-v="' + s.id + '">New link</button><button class="btn btn-primary" data-a="ppage" data-v="' + s.id + '">Open page</button></div>';
+    var fam = famOf(s), names = fam.map(function(x){ return x.name.split(' ')[0]; }).join(', '), joined = ppJoined(s),
+      portal = 'yourschool.scolvio.com/parents', link = 'https://' + portal + '#join=' + ppKey(s.parent);
+    return '<p>Parents see their children’s fees, attendance, results and the school’s notices at <b>' + portal + '</b>, with their mobile number and a PIN they choose themselves. One login for all the children on the same number.</p>' +
+      '<div class="slip"><div class="row"><span>Children</span><b>' + esc(names) + '</b></div><div class="row"><span>Mobile</span><b class="num">' + esc(s.parent) + '</b></div>' +
+      '<div class="row"><span>Parent login</span>' + (joined ? pill('PIN set on 3 Nov 2026', 'p-ok') : pill('Not set up yet', 'p-warn')) + '</div></div>' +
+      (joined ? '<p class="sub">The parent signs in at ' + portal + '. Forgot the PIN? Make a new invite: setting a new PIN stops the old one.</p>'
+        : '<p class="sub">Send this invite on WhatsApp. The parent opens it once to choose a PIN; after that the link stops working. It runs out in 14 days if not used.</p>' +
+          chat(['Assalam o Alaikum! ' + esc(SCHOOL) + ' ka parents portal: yahan ' + esc(names) + ' ki fees, haazri (attendance), results aur school ke notices dekh sakte hain.<br>Pehli dafa is link ko khol kar apna 6 digit PIN rakhein:<br>' + link + '<br>Us ke baad hamesha ' + portal + ' par apna mobile number aur PIN daal kar dekhein. Ye link sirf aap ke liye hai, kisi aur ko na bhejein.'], 'Demo: nothing is sent. Fees change in the portal as soon as they are collected; attendance, results and notices once a day, when the office opens Scolvio.')) +
+      '<div class="row" style="justify-content:flex-end;gap:8px;flex-wrap:wrap">' + (joined ? '<button class="btn" data-a="plnew" data-v="' + s.id + '">Forgot PIN: new invite</button>' : '<button class="btn" data-a="plnew" data-v="' + s.id + '">Copy message</button>') +
+      '<button class="btn btn-primary" data-a="ppage" data-v="' + s.id + '">See the parent’s view</button></div>';
   }
   function ppAtt(s, m){ var ds = schoolDays(m), r = { m:m, days: ds.length, P:0, A:0, L:0, late:0, absent:[] };
     ds.forEach(function(d){ var v = attOf(s, d); r[v]++; if (v === 'A') r.absent.push(+d.slice(8)); if (v === 'P' && lateAt(s, d)) r.late++; }); return r; }
@@ -1050,8 +1057,8 @@ button,select,input{font:inherit;color:inherit}
       return me && me.pct !== null ? { e: x[0], me: me, of: rows.filter(function(y){ return y.pct !== null; }).length } : null; }).filter(Boolean);
     var notes = announcements.filter(function(a){ return a.status === 'Sent' && a.parents !== false && (a.to === 'all' || a.classes.indexOf(k.cls) >= 0); }).slice(0, 5);
     var line = 'border-top:1px solid var(--line);padding-top:10px';
-    return '<p class="sub">Demo preview of what the parent sees on their phone. No login is needed; the key in the link opens only this family’s page.</p>' +
-      '<div class="ppage"><div class="pp-head"><b>' + esc(SCHOOL) + '</b><span>Parents page · ' + esc(SCHOOLINFO.addr) + '</span></div><div class="pp-body">' +
+    return '<p class="sub">Demo preview of what the parent sees on their phone after signing in with their mobile number and PIN. A parent’s login opens only their own family’s page.</p>' +
+      '<div class="ppage"><div class="pp-head"><b>' + esc(SCHOOL) + '</b><span>Parents portal · ' + esc(SCHOOLINFO.addr) + '</span></div><div class="pp-body">' +
       (fam.length > 1 ? '<div class="seg" role="group" aria-label="Child">' + fam.map(function(x){ return '<button type="button" data-a="ppkid" data-v="' + s.id + '" data-k="' + x.id + '" aria-pressed="' + (x === k) + '">' + esc(x.name.split(' ')[0]) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="panel"><div class="row"><h2 style="font-size:19px">' + esc(k.name) + '</h2>' + pill(sName(k), 'p-info') + '</div><span class="sub">Roll no. ' + rollNo(k) + '</span></div>' +
       '<div class="panel"><div class="row"><h2>Fees</h2>' + (tot ? pill('Rs ' + nf(tot) + ' due', 'p-bad') : pill('All paid', 'p-ok')) + '</div>' +
@@ -1067,7 +1074,7 @@ button,select,input{font:inherit;color:inherit}
           entered(k, x.e).map(function(sub){ return '<div class="row"><span>' + esc(sub) + '</span><span class="num">' + mk(k, x.e, sub) + ' / ' + o + '</span></div>'; }).join('') +
           '<div class="row"><b>Total</b><b class="num">' + x.me.got + ' / ' + x.me.out + '</b></div><div class="row sub"><span>Position ' + ordinal(x.me.pos) + ' of ' + x.of + ' in class</span>' + (x.me.failed.length ? '<span>Needs work: ' + esc(x.me.failed.join(', ')) + '</span>' : '') + '</div></div>'; }).join('') : '<span class="sub">No results yet this session.</span>') + '</div>' +
       (notes.length ? '<div class="panel"><div class="row"><h2>Notices from the school</h2></div>' + notes.map(function(n, i){ return '<div style="' + (i ? line : '') + '"><div class="row"><b>' + esc(n.title) + '</b><span class="sub">' + sDate(n.date) + '</span></div><p style="margin:4px 0 0">' + esc(n.body) + '</p></div>'; }).join('') + '</div>' : '') +
-      '<span class="sub">Attendance and results updated 20 Nov, 7:00 am</span><p class="sub" style="text-align:center">Keep this link to yourself: anyone who has it can see this page.</p></div></div>';
+      '<span class="sub">Attendance and results updated 20 Nov, 7:00 am</span><p class="sub" style="text-align:center">Keep your PIN to yourself. On a shared phone, sign out when you are done.</p><div class="row" style="justify-content:center"><button class="btn" type="button" data-a="ppout">Sign out</button></div></div></div>';
   }
   function leaveForm(s, e, d){
     d = d || { on: DAYS[DAYS.length-1], reason:'Joined another school', conduct:'Good' }; var o = owed(s);
@@ -2353,10 +2360,11 @@ button,select,input{font:inherit;color:inherit}
     else if (a === 'photo') toast('In the app you pick a photo and crop it to the passport shape. The demo keeps no photos.');
     else if (a === 'profres'){ var pr = byId(val); closeModal(); S.resExam = el.dataset.k; S.resClass = uOf(pr); S.q.res = pr.name; go('results'); }
     else if (a === 'profile'){ var ps = byId(val); openModal('Student profile', profileHtml(ps)); }
-    else if (a === 'plink'){ openModal('Parents link', plinkHtml(byId(val))); }
-    else if (a === 'plnew') toast('Demo: in the app a new link is made and the old one stops opening.');
-    else if (a === 'ppage'){ openModal('Parents page', parentPageHtml(byId(val))); }
-    else if (a === 'ppkid'){ openModal('Parents page', parentPageHtml(byId(val), +el.dataset.k)); }
+    else if (a === 'plink'){ openModal('Parents portal', plinkHtml(byId(val))); }
+    else if (a === 'plnew') toast(el.textContent === 'Copy message' ? 'Demo: in the app the message is copied.' : 'Demo: in the app a new invite is made; the parent sets a new PIN and the old one stops working.');
+    else if (a === 'ppage'){ openModal('Parents portal', parentPageHtml(byId(val))); }
+    else if (a === 'ppkid'){ openModal('Parents portal', parentPageHtml(byId(val), +el.dataset.k)); }
+    else if (a === 'ppout') toast('Demo: in the app the parent is signed out of the portal.');
     else if (a === 'stuleave'){ var ls = byId(val); openModal('Leaves school · ' + esc(ls.name), leaveForm(ls), true); }
     else if (a === 'slcview'){ openModal('School leaving certificate', slcHtml(byId(val)), true); }
     else if (a === 'slcprint'){ var sp = byId(val); printNow(slcHtml(sp).split('<div class="row" style="justify-content:flex-end">')[0]); }
