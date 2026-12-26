@@ -165,6 +165,7 @@ tfoot td{font-weight:700;background:var(--surface-2)}
 .chc .row{flex-wrap:nowrap;gap:6px}
 .chc .row span:first-child{color:var(--muted)}
 .chc h4{margin:0;font-family:var(--display);font-size:13px}
+.chl-portal{margin-top:4px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;font-size:10.5px;line-height:1.35;overflow-wrap:anywhere}
 .cert{border:3px double var(--ink);border-radius:6px;padding:22px 24px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.5}
 .cert h4{margin:0;text-align:center;font-family:var(--display);font-size:20px;letter-spacing:1px}
 .cert .line{display:flex;gap:8px;border-bottom:1px dotted var(--line);padding:3px 0}
@@ -1030,20 +1031,22 @@ button,select,input{font:inherit;color:inherit}
   // ---------- parents link (as in the app): one secret page per family, opened on the parent's phone without a login ----------
   // a made-up key for the demo (the app makes a random one); never the phone number
   function ppKey(ph){ var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', k = ''; for (var i = 0; i < 24; i++) k += abc[Math.floor(hsh(ph.length * 131 + i * 17 + +ph.replace(/\D/g, '').slice(-6), 211 + i) * abc.length)]; return k; }
+  function ppCode(ph){ var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', k = ''; for (var i = 0; i < 8; i++) k += abc[Math.floor(hsh(+ph.replace(/\D/g, '').slice(-6) + i * 31, 97 + i) * abc.length)]; return k.slice(0, 4) + '-' + k.slice(4); }
   function time12(t){ var h = +t.slice(0,2); return (h % 12 || 12) + ':' + t.slice(3,5) + ' ' + (h < 12 ? 'am' : 'pm'); }
   function famOf(s){ return [s].concat(sibsOf(s)).sort(function(a,b){ return a.id - b.id; }); }
   // demo: families whose parent has set a PIN (the app keeps this per family); the rest still need the invite
   function ppJoined(s){ return hsh(+s.parent.replace(/\D/g, '').slice(-5), 77) < 0.35; }
   function plinkHtml(s){
     var fam = famOf(s), names = fam.map(function(x){ return x.name.split(' ')[0]; }).join(', '), joined = ppJoined(s),
-      portal = 'yourschool.scolvio.com/parents', link = 'https://' + portal + '#join=' + ppKey(s.parent);
+      portal = 'yourschool.scolvio.com/parents', code = ppCode(s.parent), link = 'https://' + portal + '#join=' + code.replace('-', '');
     return '<p>Parents see their children’s fees, attendance, results and the school’s notices at <b>' + portal + '</b>, with their mobile number and a PIN they choose themselves. One login for all the children on the same number.</p>' +
       '<div class="slip"><div class="row"><span>Children</span><b>' + esc(names) + '</b></div><div class="row"><span>Mobile</span><b class="num">' + esc(s.parent) + '</b></div>' +
       '<div class="row"><span>Parent login</span>' + (joined ? pill('PIN set on 3 Nov 2026', 'p-ok') : pill('Not set up yet', 'p-warn')) + '</div></div>' +
-      (joined ? '<p class="sub">The parent signs in at ' + portal + '. Forgot the PIN? Make a new invite: setting a new PIN stops the old one.</p>'
-        : '<p class="sub">Send this invite on WhatsApp. The parent opens it once to choose a PIN; after that the link stops working. It runs out in 14 days if not used.</p>' +
-          chat(['Assalam o Alaikum! ' + esc(SCHOOL) + ' ka parents portal: yahan ' + esc(names) + ' ki fees, haazri (attendance), results aur school ke notices dekh sakte hain.<br>Pehli dafa is link ko khol kar apna 6 digit PIN rakhein:<br>' + link + '<br>Us ke baad hamesha ' + portal + ' par apna mobile number aur PIN daal kar dekhein. Ye link sirf aap ke liye hai, kisi aur ko na bhejein.'], 'Demo: nothing is sent. Fees change in the portal as soon as they are collected; attendance, results and notices once a day, when the office opens Scolvio.')) +
-      '<div class="row" style="justify-content:flex-end;gap:8px;flex-wrap:wrap">' + (joined ? '<button class="btn" data-a="plnew" data-v="' + s.id + '">Forgot PIN: new invite</button>' : '<button class="btn" data-a="plnew" data-v="' + s.id + '">Copy message</button>') +
+      (joined ? '<p class="sub">The parent signs in at ' + portal + '. Forgot the PIN? Make a new code: setting a new PIN stops the old one.</p>'
+        : '<p class="sub">The family’s code is printed on the parent’s copy of the fee challan. You can also send it on WhatsApp, or tell the parent. It is used once, to choose a PIN, and runs out in 45 days.</p>' +
+          '<div class="slip"><div class="row"><span>Parents portal code</span><b class="num" style="font-size:18px;letter-spacing:1px">' + code + '</b></div></div>' +
+          chat(['Assalam o Alaikum! ' + esc(SCHOOL) + ' ka parents portal: yahan ' + esc(names) + ' ki fees, haazri (attendance), results aur school ke notices dekh sakte hain.<br>Pehli dafa is link ko khol kar apna 6 digit PIN rakhein:<br>' + link + '<br>(Aap ka parents portal code: ' + code + ')<br>Us ke baad hamesha ' + portal + ' par apna mobile number aur PIN daal kar dekhein. Ye link sirf aap ke liye hai, kisi aur ko na bhejein.'], 'Demo: nothing is sent. Fees change in the portal as soon as they are collected; attendance, results and notices once a day, when the office opens Scolvio.')) +
+      '<div class="row" style="justify-content:flex-end;gap:8px;flex-wrap:wrap">' + (joined ? '<button class="btn" data-a="plnew" data-v="' + s.id + '">Forgot PIN: new code</button>' : '<button class="btn" data-a="plnew" data-v="' + s.id + '">Copy message</button>') +
       '<button class="btn btn-primary" data-a="ppage" data-v="' + s.id + '">See the parent’s view</button></div>';
   }
   function ppAtt(s, m){ var ds = schoolDays(m), r = { m:m, days: ds.length, P:0, A:0, L:0, late:0, absent:[] };
@@ -1116,7 +1119,9 @@ button,select,input{font:inherit;color:inherit}
       '<div class="row"><span>Challan</span><b>' + no + '</b></div><div class="row"><span>Student</span><b>' + esc(s.name) + '</b></div><div class="row"><span>Father</span><b>' + esc(s.father) + '</b></div><div class="row"><span>Class</span><b>' + sName(s) + ' · S-' + ('00' + s.id).slice(-3) + '</b></div><div class="row"><span>Fee month</span><b>' + MNL[m] + ' 2026</b></div>' +
       '<div style="border-top:1px solid var(--line);margin:3px 0"></div>' + L.map(function(l){ return '<div class="row"><span>' + esc(l[0]) + '</span><b class="num">' + (l[1] < 0 ? '−' : '') + nf(Math.abs(l[1])) + '</b></div>'; }).join('') +
       '<div class="row" style="border-top:1px solid var(--line);padding-top:4px"><span><b style="color:var(--ink)">Pay by ' + dueOn + '</b></span><b class="num" style="font-size:13px">Rs ' + nf(tot) + '</b></div>' +
-      '<div class="row"><span>After due date</span><b class="num">Rs ' + nf(tot + FEESET.fine) + '</b></div><div class="row" style="margin-top:14px"><span>Bank stamp</span><span>Cashier</span></div></div>'; };
+      '<div class="row"><span>After due date</span><b class="num">Rs ' + nf(tot + FEESET.fine) + '</b></div>' +
+      (name === 'Parent copy' ? '<div class="chl-portal">Parents portal: <b>yourschool.scolvio.com/parents</b>' + (ppJoined(s) ? '' : ' · Code <b class="num">' + ppCode(s.parent) + '</b>') + '</div>' : '') +
+      '<div class="row" style="margin-top:14px"><span>Bank stamp</span><span>Cashier</span></div></div>'; };
     return '<div class="chl">' + copy('Bank copy') + copy('School copy') + copy('Parent copy') + '</div>';
   }
   function challanModal(sel0, m){
@@ -2361,7 +2366,7 @@ button,select,input{font:inherit;color:inherit}
     else if (a === 'profres'){ var pr = byId(val); closeModal(); S.resExam = el.dataset.k; S.resClass = uOf(pr); S.q.res = pr.name; go('results'); }
     else if (a === 'profile'){ var ps = byId(val); openModal('Student profile', profileHtml(ps)); }
     else if (a === 'plink'){ openModal('Parents portal', plinkHtml(byId(val))); }
-    else if (a === 'plnew') toast(el.textContent === 'Copy message' ? 'Demo: in the app the message is copied.' : 'Demo: in the app a new invite is made; the parent sets a new PIN and the old one stops working.');
+    else if (a === 'plnew') toast(el.textContent === 'Copy message' ? 'Demo: in the app the message is copied.' : 'Demo: in the app a new code is made; the parent sets a new PIN with it and the old one stops working.');
     else if (a === 'ppage'){ openModal('Parents portal', parentPageHtml(byId(val))); }
     else if (a === 'ppkid'){ openModal('Parents portal', parentPageHtml(byId(val), +el.dataset.k)); }
     else if (a === 'ppout') toast('Demo: in the app the parent is signed out of the portal.');
