@@ -1740,11 +1740,13 @@ button,select,input{font:inherit;color:inherit}
   // Announcements as in the app: parents and staff on WhatsApp, teachers in their app; nothing is deleted
   var READY = [
     ['Holiday', 'The school will remain closed on [day, date] on account of [reason]. Classes resume on [day].'],
-    ['Fee reminder', 'Kindly pay this month\u2019s fee by the 10th to avoid the late fine. Thank you.'],
+    ['Fee reminder', ''],
     ['Parents-teacher meeting', 'A parents-teacher meeting will be held on [day, date] from 9 am to 12 noon. Please come to discuss your child\u2019s progress.'],
     ['Exam date sheet', 'The [exam] will start on [date]. The date sheet has been given to students. Please make sure your child prepares well.'],
     ['Early closing', 'Due to [reason], school will close early today at [time]. Please arrange pick-up for your child.'],
     ['Staff meeting', 'There is a staff meeting on [day] at [time] in the staff room. All teachers please attend.']];
+  // the fee reminder names the school's own due day, and the late fine only when the school charges one (as in the app)
+  function feeReminder(){ return 'Kindly pay this month\u2019s fee by the ' + ordinal(FEESET.due) + (FEESET.fine > 0 ? ' to avoid the late fine' : '') + '. Thank you.'; }
   var ANN_PILL = { Sent:'p-ok', Scheduled:'p-info', Due:'p-warn', Cancelled:'p-bad', 'Taken down':'p-bad' };
   function audienceText(a){ var p = [];
     if (a.parents !== false) p.push(a.to === 'classes' && a.classes.length ? 'Parents of ' + a.classes.map(cn).join(', ') : 'All parents');
@@ -2655,7 +2657,7 @@ button,select,input{font:inherit;color:inherit}
     if (a === 'paymeth'){ PAY_METHOD = el.value; return; }
     if (a === 'paycut'){ S.payCut = el.checked; openModal(S.modal.title, payHtml(el.dataset.v)); return; }
     if (a === 'exps'){ S.expShow = el.value; S.page = {}; render(); return; }
-    if (a === 'anready'){ var dr = annDraft(), rr = READY[+el.value]; if (rr){ dr.title = rr[0]; dr.body = rr[1]; dr.teachers = dr.staff = rr[0] === 'Staff meeting'; dr.parents = rr[0] !== 'Staff meeting'; S.annErr = ''; } render(); return; }
+    if (a === 'anready'){ var dr = annDraft(), rr = READY[+el.value]; if (rr){ dr.title = rr[0]; dr.body = rr[0] === 'Fee reminder' ? feeReminder() : rr[1]; dr.teachers = dr.staff = rr[0] === 'Staff meeting'; dr.parents = rr[0] !== 'Staff meeting'; S.annErr = ''; } render(); return; }
     if (a === 'anst'){ S.annSt = el.value; S.page = {}; render(); return; }
     if (a === 'proexam'){ S.proExam = el.value; S.proHeld = {}; render(); return; }
     if (a === 'matyearsel'){ S.matYear = +el.value; S.page.mat = 0; render(); return; }
